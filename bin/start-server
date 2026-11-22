@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+source "$(dirname "${BASH_SOURCE[0]}")/helpers/development.sh"
+
+if [ "$#" -ne 0 ]; then
+  echo "Usage: $0" >&2
+  exit 1
+fi
+
+prepare_development_container
+
+echo "Starting development server at http://localhost:$DEVELOPMENT_SERVER_PORT"
+echo "Press Ctrl-C to stop; development data will be retained."
+
+exec docker run "${DEVELOPMENT_DOCKER_ARGS[@]}" \
+  --name "$DEVELOPMENT_SERVER_NAME" \
+  --publish "127.0.0.1:$DEVELOPMENT_SERVER_PORT:3000" \
+  "$DEVELOPMENT_IMAGE" ./bin/rails server
