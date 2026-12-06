@@ -1,0 +1,57 @@
+require 'test_helper'
+
+class NotebookSetupTest < ActionDispatch::IntegrationTest
+  test "the settings page never shows the stored private key, only its public half" do
+    # no notebook settings in static mode
+    if Arquivo.static?
+      return
+    end
+
+    private_key = GitIdentity.generate_private_key("arquivo-test")
+    notebook = Notebook.create!(name: "test", private_key: private_key)
+    identity = notebook.identity
+    assert identity.public_key
+    assert identity.fingerprint
+
+    get settings_path(notebook)
+    assert_response :success
+
+    private_key.lines.map(&:strip).reject(&:empty?).each do |line|
+      refute_includes response.body, line
+    end
+    assert_includes response.body, identity.fingerprint
+    assert_includes response.body, identity.public_key
+  end
+
+  test "the settings page still renders when the stored key is unreadable" do
+    if Arquivo.static?
+      return
+    end
+
+    notebook = Notebook.create!(name: "test", private_key: "SECRET-MARKER")
+
+    get settings_path(notebook)
+    assert_response :success
+
+    refute_includes response.body, "SECRET-MARKER"
+    assert_includes response.body, "unreadable"
+  end
+
+  test "submitting the settings form with a blank key keeps the stored key" do
+    if Arquivo.static?
+      return
+    end
+
+    enable_local_sync do
+      private_key = GitIdentity.generate_private_key("arquivo-test")
+      notebook = Notebook.create!(name: "test", private_key: private_key)
+
+      patch notebook_path(notebook), params: { notebook: { remote: "ssh://example.com/notes.git", private_key: "" } }
+      assert_redirected_to settings_path(notebook)
+
+      notebook.reload
+      assert_equal "ssh://example.com/notes.git", notebook.remote
+      assert_equal private_key, notebook.private_key
+    end
+  end
+end

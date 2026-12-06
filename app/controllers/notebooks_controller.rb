@@ -108,6 +108,10 @@ class NotebooksController < ApplicationController
   end
 
   def notebook_params
-    params.require(:notebook).permit(:name, :remote, :private_key)
+    permitted = params.require(:notebook).permit(:name, :remote, :private_key)
+    # The private key field is write-only: the form always renders it empty,
+    # so a blank submission means "keep the current key".
+    permitted.delete(:private_key) if permitted[:private_key].blank?
+    permitted
   end
 end
