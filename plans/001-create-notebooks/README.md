@@ -69,9 +69,12 @@ Known defects this plan fixes along the way:
   `form.text_area :private_key` emits the key inside the `<textarea>`.
 - `Notebook` has no validations. Names such as `../x`, `a/b`, `has.dot`, `_`,
   or duplicates break routing or escape the notebooks folder.
-- The colour form posts to `update_notebook_path`, which carries the notebook
-  as `params[:notebook]`, but `NotebooksController#update` looks it up by
-  `params[:id]`. The colour is saved and then the request fails.
+- The colour form crashes without saving. `NotebooksController#update` skips
+  the `current_notebook` before_action, and the first call to
+  `current_notebook` in a request returns the notebook's name, not the
+  notebook. `update` also looks the notebook up by `params[:id]`, but the
+  colour form posts to `update_notebook_path`, which carries it as
+  `params[:notebook]`, and sends no notebook attributes.
 - `git init` in the development image (git 2.39) creates `master`. A remote
   whose default branch is `main` can't be pulled into it.
 
@@ -282,7 +285,11 @@ mode, as existing tests do with `if Arquivo.static?`.
 
 - Git probes a custom SSH program with `-G` to detect whether it is OpenSSH.
   The fake must handle that probe, or the test must pin `ssh.variant`.
+  *Confirmed with git 2.39.5 in the development image; `fake_ssh` answers
+  the probe.*
 - Which `SyncFromDisk` entry point performs a full import for adopt. It must
   not fall back to importing arbitrary Markdown when `notebook.yaml` is
   missing; adopt should refuse instead.
-- `ssh-keygen -y` refuses key files that aren't mode `0600`.
+- `ssh-keygen -y` refuses key files that aren't mode `0600`. *Confirmed
+  (OpenSSH 9.2); `GitIdentity` writes keys, including temporary copies,
+  with mode `0600`.*
