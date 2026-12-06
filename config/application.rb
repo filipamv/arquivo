@@ -26,6 +26,10 @@ module Arquivo
     # skip SyncToDisk, SyncWithGit in tests
     config.skip_local_sync = false
 
+    # The ssh program git uses to reach notebook remotes (see GitIdentity).
+    # Tests replace it with test/support/fake_ssh.
+    config.x.ssh_binary = "ssh"
+
     #
     # These settings can be overridden in specific environments using the files
     # in config/environments, which are processed later.

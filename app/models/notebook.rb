@@ -42,6 +42,10 @@ class Notebook < ApplicationRecord
     SyncWithGit.new(self).setup_git_remote_and_key! unless Arquivo.static?
   end
 
+  def identity(arquivo_path = nil)
+    GitIdentity.new(self, arquivo_path)
+  end
+
   def to_s
     name
   end
