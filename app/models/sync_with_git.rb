@@ -46,30 +46,24 @@ class SyncWithGit
     repo.config("pull.rebase", "false")
   end
 
+  # The key and ssh command are set up even when there is no remote yet, so a
+  # key can be created and registered with the remote before connecting.
   def setup_git_remote_and_key!
     git_adapter.with_lock do
-      if notebook.remote.present?
-        repo = git_adapter.open_repo(notebook_path)
+      repo = git_adapter.open_repo(notebook_path)
 
+      if notebook.remote.present?
         if repo.remotes.map(&:name).include?("origin")
           repo.remove_remote("origin")
         end
 
         repo.add_remote("origin", notebook.remote)
+      end
 
-        if notebook.private_key.present?
-          identities_path = File.join(arquivo_path, ".identities")
-          FileUtils.mkdir_p(identities_path)
-
-          private_key_path = File.join(identities_path, "notebook-#{notebook.id}.key")
-
-          # TODO: the encoding + universal_newline + inserting a new line is super weird, needs to be fixed
-          File.write(private_key_path, notebook.private_key.encode(notebook.private_key.encoding, universal_newline: true) + "\n")
-          File.chmod(0600, private_key_path)
-
-          # TODO: ideally we fetch the github keys from the meta API? instead of ignoring hosts
-          repo.config("core.sshCommand", "ssh -o StrictHostKeyChecking=no -i #{private_key_path}")
-        end
+      if notebook.private_key.present?
+        identity = notebook.identity(arquivo_path)
+        identity.write!
+        repo.config("core.sshCommand", identity.ssh_command)
       end
     end
   end

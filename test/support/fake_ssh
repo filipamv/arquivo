@@ -1,0 +1,28 @@
+#!/usr/bin/env ruby
+# Stands in for ssh in tests (see with_fake_ssh in test/test_helper.rb).
+#
+# It appends its arguments, as one JSON array per line, to the file named by
+# $FAKE_SSH_LOG, then runs the command git asked for on the "remote" locally.
+# A remote like ssh://fakehost/path/to/repo.git therefore behaves like a real
+# one, and tests can check exactly which options git handed to ssh.
+require "json"
+
+File.open(ENV.fetch("FAKE_SSH_LOG"), "a") { |log| log.puts(ARGV.to_json) }
+
+# git doesn't recognise this program by name, so before connecting it runs it
+# with -G to ask whether it is OpenSSH. Answering yes makes git pass
+# OpenSSH-style options, as it does to the real ssh.
+exit 0 if ARGV.include?("-G")
+
+OPTIONS_WITH_VALUES = %w[-b -c -E -F -i -J -l -o -p]
+
+args = ARGV.dup
+while args.first&.start_with?("-")
+  option = args.shift
+  args.shift if OPTIONS_WITH_VALUES.include?(option)
+end
+_host = args.shift
+
+# git passes the remote command as one argument, already quoted for a shell,
+# e.g. "git-upload-pack '/path/to/repo.git'".
+exec("sh", "-c", args.join(" "))
