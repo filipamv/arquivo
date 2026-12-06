@@ -177,8 +177,10 @@ its implementation exists, for the reason it names.
 
 ### `Notebook` (existing)
 
-- Validates `name`: present, unique, and matching `/\A[a-z0-9][a-z0-9_-]*\z/i`.
-  The name is a path segment and a URL segment, so anything else is unsafe.
+- Validates `name`: present, unique ignoring case, and matching
+  `/\A[a-z0-9][a-z0-9_-]*\z/i`. The name is a path segment and a URL segment,
+  so anything else is unsafe. Uniqueness ignores case because on a
+  case-insensitive filesystem `Work` and `work` would share one folder.
 - `#identity` returns the notebook's `GitIdentity`.
 - `create_from_remote` is deleted.
 
