@@ -74,6 +74,10 @@ class NotebooksController < ApplicationController
 
 
   def update
+    # The git settings form posts to /notebooks/:id. The colour form posts to
+    # /:owner/:notebook/update, where params[:notebook] is the notebook's name.
+    @notebook = current_user.notebooks.find_by!(name: params[:id] || params[:notebook])
+
     if params[:colours]
       colour = nil;
       case params[:colours]
@@ -86,12 +90,9 @@ class NotebooksController < ApplicationController
       end
 
       if colour
-        current_notebook.colour = colour
-        current_notebook.save!
+        @notebook.colour = colour
       end
     end
-
-    @notebook = current_user.notebooks.find_by(name: params[:id])
 
     if @notebook.update(notebook_params)
       if @notebook.saved_changes.values_at("remote", "private_key").compact.any?
@@ -99,7 +100,7 @@ class NotebooksController < ApplicationController
         @notebook.sync_git_settings!
       end
 
-      redirect_to settings_path(@notebook)
+      redirect_to settings_path(@notebook), notice: "Settings saved."
     else
       # TODO: flash, render the page, whatever. for now we swallow errors cos
       # i don't have time to wrap this up.
@@ -108,6 +109,9 @@ class NotebooksController < ApplicationController
   end
 
   def notebook_params
+    # The colour form sends no notebook attributes (see update).
+    return {} unless params[:notebook].is_a?(ActionController::Parameters)
+
     permitted = params.require(:notebook).permit(:name, :remote, :private_key)
     # The private key field is write-only: the form always renders it empty,
     # so a blank submission means "keep the current key".

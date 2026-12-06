@@ -54,4 +54,19 @@ class NotebookSetupTest < ActionDispatch::IntegrationTest
       assert_equal private_key, notebook.private_key
     end
   end
+
+  test "the colour form saves the colour and says so" do
+    if Arquivo.static?
+      return
+    end
+
+    notebook = Notebook.create!(name: "test")
+
+    put update_notebook_path(owner: notebook.owner, notebook: notebook), params: { colours: { red: "on" } }
+    assert_redirected_to settings_path(notebook)
+    assert_equal "#d80303", notebook.reload.colour
+
+    follow_redirect!
+    assert_select ".flash", "Settings saved."
+  end
 end
