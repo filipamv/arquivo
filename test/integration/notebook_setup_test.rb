@@ -90,6 +90,49 @@ class NotebookSetupTest < ActionDispatch::IntegrationTest
     assert_select "h1", { text: "Hey, stranger!", count: 0 }
   end
 
+  test "d. generating a key stores an Ed25519 key, applies it, and shows its public half" do
+    if Arquivo.static?
+      return
+    end
+
+    enable_local_sync do
+      notebook = Notebook.create!(name: "work")
+      generate_path = generate_notebook_key_path(owner: notebook.owner, notebook: notebook)
+
+      get settings_path(notebook)
+      assert_select "form[action=?] [type=submit]:not([data-confirm])", generate_path, text: "Generate key"
+
+      post generate_path
+      assert_redirected_to settings_path(notebook)
+
+      identity = notebook.reload.identity
+      assert_match(/\Assh-ed25519 \S+ arquivo-work\z/, identity.public_key)
+      assert_equal identity.ssh_command, Git.open(notebook.to_folder_path).config("core.sshCommand")
+
+      follow_redirect!
+      assert_includes response.body, identity.public_key
+      # The current key may already be registered as a deploy key, so
+      # replacing it asks first.
+      assert_select "form[action=?] [type=submit][data-confirm]", generate_path, text: /Replace/
+    end
+  end
+
+  test "the settings page's git section offers its controls" do
+    if Arquivo.static?
+      return
+    end
+
+    notebook = Notebook.create!(name: "work")
+
+    get settings_path(notebook)
+
+    assert_select "input[name=?]", "notebook[remote]"
+    assert_select ".content-container details summary", "Use my own key"
+    assert_select ".content-container details textarea[name=?]", "notebook[private_key]"
+    assert_select "form[action=?] [type=submit]", connect_notebook_path(owner: notebook.owner, notebook: notebook),
+                  text: "Connect & sync"
+  end
+
   test "the settings page shows the key's public half and fingerprint, never the private key" do
     # no notebook settings in static mode
     if Arquivo.static?
