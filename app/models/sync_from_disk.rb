@@ -184,12 +184,13 @@ class SyncFromDisk
     entry = notebook.entries.find_by(identifier: identifier)
     updated = false
 
-    # override_notebook flag is used for testing; while testing
-    # sync, because we're simulating sharing a notebook across different
-    # Arquivo installs, sometimes we want to write entries in one notebook
-    # and then import it in a *differently named* notebook.
-    # For that reason, if override_notebook is true, we throw out the notebook
-    # attribute from the entry we're loading.
+    # The same notebook can have different names on different Arquivo
+    # installs (a notebook can adopt a remote that another install wrote
+    # under another name), so an entry's file may name a notebook that
+    # doesn't exist here. If override_notebook is true, we throw out the
+    # notebook attribute from the entry we're loading, so the entry stays in
+    # the notebook we're importing into. SyncWithGit#adopt_remote! sets it,
+    # and SyncWithGit#pull! sets it by default.
     if override_notebook
       entry_attributes = entry_attributes.except("notebook")
     end
