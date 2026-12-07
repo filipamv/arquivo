@@ -1,3 +1,5 @@
+require "open3"
+
 # Every notebook gets stored locally in our git repo, which is handled by this
 # class. SyncWithGit, given a notebook and optionally an entry, will write its
 # contents into the local git repo and push them or pull them as appropriate.
@@ -10,6 +12,14 @@ class SyncWithGit
   # Raised when talking to the remote fails. The message is git's own output,
   # so it can be shown to whoever asked for the sync.
   class Error < StandardError; end
+
+  # What a remote has: its branches (name => commit) and the branch its HEAD
+  # names, which is the one to adopt or sync with.
+  RemoteRefs = Struct.new(:branches, :default_branch) do
+    def empty?
+      branches.empty?
+    end
+  end
 
   attr_reader :arquivo_path, :notebook, :notebook_path, :git_adapter
 
@@ -66,6 +76,72 @@ class SyncWithGit
       if identity.exists?
         repo.config("core.sshCommand", identity.ssh_command)
       end
+    end
+  end
+
+  # These primitives run the git CLI in the notebook's repository rather than
+  # through the git gem: the gem's ls_remote runs outside any repository, so
+  # the notebook's core.sshCommand wouldn't apply, and its errors mix the
+  # command line into git's output.
+
+  def remote_refs
+    branches = {}
+    head_branch = head_commit = nil
+
+    # --symref adds a "ref: refs/heads/<name>\tHEAD" line naming the branch
+    # HEAD points at, which matching HEAD's commit can't do when two branches
+    # point at the same commit.
+    git!("ls-remote", "--symref", "origin").each_line do |line|
+      left, ref = line.chomp.split("\t", 2)
+      if ref == "HEAD" && left.start_with?("ref: refs/heads/")
+        head_branch = left.delete_prefix("ref: refs/heads/")
+      elsif ref == "HEAD"
+        head_commit = left
+      elsif ref.start_with?("refs/heads/")
+        branches[ref.delete_prefix("refs/heads/")] = left
+      end
+    end
+
+    # For servers that don't report HEAD's branch, fall back to its commit.
+    default_branch = head_branch if branches.key?(head_branch)
+    default_branch ||= branches.keys.sort.find { |name| branches[name] == head_commit }
+    RemoteRefs.new(branches, default_branch)
+  end
+
+  def shares_history_with_remote?(branch)
+    git_adapter.with_lock do
+      git!("fetch", "origin", branch)
+      _out, err, status = git("merge-base", "HEAD", "origin/#{branch}")
+      # merge-base exits with 1 when the two have no common ancestor.
+      raise Error, err.strip unless status.success? || status.exitstatus == 1
+
+      status.success?
+    end
+  end
+
+  # Replaces this notebook's history with the remote's branch and imports the
+  # remote's entries into this notebook. Whatever the local branch held is
+  # discarded, so this is only for notebooks with no entries yet.
+  def adopt_remote!(branch)
+    git_adapter.with_lock do
+      git!("fetch", "origin", branch)
+
+      # Without notebook.yaml the remote isn't an Arquivo notebook. Refuse
+      # before touching the local branch, rather than import arbitrary files.
+      _out, _err, status = git("cat-file", "-e", "origin/#{branch}:notebook.yaml")
+      unless status.success?
+        raise Error, "#{branch} has no notebook.yaml, so it isn't an Arquivo notebook."
+      end
+
+      git!("checkout", "-B", branch, "origin/#{branch}")
+      setup_git_config(git_adapter.open_repo(notebook_path))
+
+      # The remote's files name the notebook they were written in, which may
+      # have had another name; the entries belong to this notebook.
+      # Passing the notebook also stops SyncFromDisk from creating one from
+      # the remote's notebook.yaml, and it imports entries without committing
+      # or pushing each one.
+      SyncFromDisk.new(notebook_path, notebook, override_notebook: true).import_from_arquivo_folder
     end
   end
 
@@ -203,6 +279,17 @@ class SyncWithGit
   # -- end experimental
 
   private
+
+  def git(*args)
+    Open3.capture3("git", "-C", notebook_path, *args)
+  end
+
+  def git!(*args)
+    out, err, status = git(*args)
+    raise Error, (err.presence || out).strip unless status.success?
+
+    out
+  end
 
   # The git gem's error message is the whole command line, then " 2>&1:",
   # then git's output; only the output means anything to a person.
