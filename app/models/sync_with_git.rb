@@ -7,6 +7,10 @@
 # It is the responsibility of the methods calling this class to check
 # and see if !Rails.application.config.skip_local_sync is true
 class SyncWithGit
+  # Raised when talking to the remote fails. The message is git's own output,
+  # so it can be shown to whoever asked for the sync.
+  class Error < StandardError; end
+
   attr_reader :arquivo_path, :notebook, :notebook_path, :git_adapter
 
   def initialize(notebook, arquivo_path = nil)
@@ -132,7 +136,6 @@ class SyncWithGit
   def push!
     Arquivo.logger.debug "Locking git repo on #{notebook_path}"
     git_adapter.with_lock do
-      rejected = false
       begin
         Arquivo.logger.debug "Opening git repo on #{notebook_path}"
         repo = git_adapter.open_repo(notebook.to_folder_path(arquivo_path))
@@ -142,12 +145,7 @@ class SyncWithGit
         repo.push('origin', repo.current_branch)
       rescue Git::GitExecuteError => e
         Arquivo.logger.debug "Push Failure:\n#{e.message}"
-        rejected = e.message.lines.select {|s| s =~ /\[rejected\]\.*\(fetch first\)/}.any?
-      end
-
-      if rejected
-        # yeah that's right, then what huh???
-        # binding.pry
+        raise Error, git_output(e)
       end
     end
   end
@@ -196,12 +194,19 @@ class SyncWithGit
 
       rescue Git::GitExecuteError => e
         Arquivo.logger.debug "Pull Failure:\n#{e.message}"
-        Arquivo.logger.debug "goodbye cruel world"
-        # binding.pry
+        raise Error, git_output(e)
       end
     end
 
     result
   end
   # -- end experimental
+
+  private
+
+  # The git gem's error message is the whole command line, then " 2>&1:",
+  # then git's output; only the output means anything to a person.
+  def git_output(error)
+    error.message.split(" 2>&1:", 2).last.strip
+  end
 end

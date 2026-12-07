@@ -30,12 +30,19 @@ class Notebook < ApplicationRecord
     SyncWithGit.new(notebook).clone(remote)
   end
 
+  # PushToGitJob and PullAllFromGit call these in the background, where no one
+  # can be told about a failure, so they log it instead of raising; that also
+  # keeps one failing notebook from stopping the job for the others.
   def push_to_git!
     SyncWithGit.new(self).push! unless Arquivo.static?
+  rescue SyncWithGit::Error => e
+    Arquivo.logger.error "Pushing the #{name} notebook failed: #{e.message}"
   end
 
   def pull_from_git!
     SyncWithGit.new(self).pull! unless Arquivo.static?
+  rescue SyncWithGit::Error => e
+    Arquivo.logger.error "Pulling the #{name} notebook failed: #{e.message}"
   end
 
   def sync_git_settings!

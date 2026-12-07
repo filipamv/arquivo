@@ -41,6 +41,28 @@ class NotebookRemoteTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "push and pull raise git's error, and their background callers log it instead" do
+    if Arquivo.static?
+      return
+    end
+
+    enable_local_sync do |tmpdir|
+      notebook = Notebook.create!(name: "test-notebook", remote: File.join(tmpdir, "missing.git"))
+      notebook.sync_git_settings!
+      syncer = SyncWithGit.new(notebook)
+
+      error = assert_raises(SyncWithGit::Error) { syncer.push! }
+      assert_match(/does not appear to be a git repository/, error.message)
+      error = assert_raises(SyncWithGit::Error) { syncer.pull! }
+      assert_match(/does not appear to be a git repository/, error.message)
+
+      # PushToGitJob and PullAllFromGit call these; one notebook's failure
+      # must not stop the job from reaching the others.
+      assert_nothing_raised { notebook.push_to_git! }
+      assert_nothing_raised { notebook.pull_from_git! }
+    end
+  end
+
   test "creating a notebook generates its key and points git's ssh command at it" do
     if Arquivo.static?
       return
