@@ -24,12 +24,6 @@ class Notebook < ApplicationRecord
     "journal"
   end
 
-  # not actually tested or used often
-  def self.create_from_remote(name, remote)
-    notebook = self.create(name: name, skip_local_sync: true)
-    SyncWithGit.new(notebook).clone(remote)
-  end
-
   # PushToGitJob and PullAllFromGit call these in the background, where no one
   # can be told about a failure, so they log it instead of raising; that also
   # keeps one failing notebook from stopping the job for the others.

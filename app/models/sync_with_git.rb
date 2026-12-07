@@ -31,12 +31,6 @@ class SyncWithGit
     @git_adapter = GitAdapter.new(@arquivo_path)
   end
 
-  def clone!(remote)
-    FileUtils.mkdir_p(notebook_path)
-    repo = Git.clone(remote, path: notebook_path)
-    setup_git_config(repo)
-  end
-
   # We need to "init" a repo and set up the appropriate git attributes
   # and custom merge driver in order to resolve conflicts appropriately.
   # TODO: Document this elsewhere? And more appropriately.
