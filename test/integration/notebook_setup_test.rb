@@ -82,6 +82,18 @@ class NotebookSetupTest < ActionDispatch::IntegrationTest
     assert_select ".sidebar-container a[href=?]", timeline_path(notebook)
   end
 
+  test "the notebook switcher links to the create form" do
+    if Arquivo.static?
+      return
+    end
+
+    notebook = Notebook.create!(name: "work")
+
+    get timeline_path(notebook)
+    assert_response :success
+    assert_select ".sidebar-container a[href=?]", new_notebook_path, text: /New notebook/
+  end
+
   test "the settings page shows the key's public half and fingerprint, never the private key" do
     # no notebook settings in static mode
     if Arquivo.static?
