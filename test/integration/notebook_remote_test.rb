@@ -241,7 +241,9 @@ class NotebookRemoteTest < ActionDispatch::IntegrationTest
 
       connect(notebook)
 
-      assert_select ".flash.flash-error", /unrelated/
+      # Not git's own "refusing to merge unrelated histories": connect must
+      # decide not to pull, rather than try and fail.
+      assert_select ".flash.flash-error", /can't merge unrelated histories/
       assert_equal log_before, Git.open(notebook.to_folder_path).log.map(&:sha)
       assert_equal entries_before, notebook.entries.pluck(:identifier, :body)
       assert_equal entries_before.size, Entry.count
@@ -318,7 +320,7 @@ class NotebookRemoteTest < ActionDispatch::IntegrationTest
 
       connect(notebook)
 
-      assert_select ".flash.flash-error", /remote/
+      assert_select ".flash.flash-error", /Add a remote/
       assert_empty Git.open(notebook.to_folder_path).remotes
     end
   end
