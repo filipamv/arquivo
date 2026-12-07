@@ -1,6 +1,87 @@
 require 'test_helper'
 
 class NotebookSetupTest < ActionDispatch::IntegrationTest
+  test "a fresh install leads to a form that creates a notebook and its repository" do
+    # notebooks can't be created in static mode
+    if Arquivo.static?
+      return
+    end
+
+    enable_local_sync do
+      get "/"
+      follow_redirect! while response.redirect?
+      assert_response :success
+      assert_select "h1", "Hey, stranger!"
+      assert_select "form[action=?] input[name=?]", notebooks_path, "notebook[name]"
+
+      post notebooks_path, params: { notebook: { name: "work" } }
+
+      notebook = Notebook.find_by(name: "work")
+      assert notebook
+      assert_redirected_to settings_path(notebook)
+      assert File.directory?(File.join(notebook.to_folder_path, ".git"))
+
+      follow_redirect!
+      assert_select ".flash", /work/
+    end
+  end
+
+  test "names that are unsafe or taken are refused without touching the data folder" do
+    if Arquivo.static?
+      return
+    end
+
+    enable_local_sync do |tmpdir|
+      Notebook.create!(name: "work")
+      # The whole temporary folder, not just the notebooks folder: a name like
+      # "../evil" would land next to it.
+      files_before = Dir.glob("**/*", File::FNM_DOTMATCH, base: tmpdir).sort
+
+      {
+        "has.dot" => "is invalid",
+        "../evil" => "is invalid",
+        "a/b" => "is invalid",
+        "_" => "is invalid",
+        "" => "can't be blank",
+        "work" => "has already been taken",
+        "Work" => "has already been taken",
+      }.each do |name, message|
+        assert_no_difference "Notebook.count", "#{name.inspect} should not create a notebook" do
+          post notebooks_path, params: { notebook: { name: name } }
+        end
+        assert_response :unprocessable_entity
+        assert_select "form[action=?] input[name=?]", notebooks_path, "notebook[name]"
+        assert_select "#error_explanation", /Name #{Regexp.escape(message)}/
+        assert_equal files_before, Dir.glob("**/*", File::FNM_DOTMATCH, base: tmpdir).sort
+      end
+    end
+  end
+
+  test "creating a notebook sets only its name" do
+    if Arquivo.static?
+      return
+    end
+
+    post notebooks_path, params: { notebook: { name: "work", remote: "ssh://example.com/notes.git", private_key: "SECRET-MARKER" } }
+
+    notebook = Notebook.find_by!(name: "work")
+    assert_nil notebook.remote
+    assert_nil notebook.private_key
+  end
+
+  test "with notebooks, the create form appears in the usual page chrome" do
+    if Arquivo.static?
+      return
+    end
+
+    notebook = Notebook.create!(name: "work")
+
+    get new_notebook_path
+    assert_response :success
+    assert_select "form[action=?] input[name=?]", notebooks_path, "notebook[name]"
+    assert_select ".sidebar-container a[href=?]", timeline_path(notebook)
+  end
+
   test "the settings page shows the key's public half and fingerprint, never the private key" do
     # no notebook settings in static mode
     if Arquivo.static?

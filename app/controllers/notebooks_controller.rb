@@ -2,18 +2,19 @@ class NotebooksController < ApplicationController
   skip_before_action :current_notebook, :current_nwo, :check_imports, :resync_with_remotes, only: [:new, :create, :update]
 
   def new
-    render :setup
+    @notebook = Notebook.new
+    render_new_notebook_form
   end
 
-  # TODO: worry about notebook lifecycle
-  # def create
-  #   @notebook = Notebook.create(notebook_params)
-  #   if @notebook.valid?
-  #     redirect_to timeline_path(@notebook)
-  #   else
-  #     render :new
-  #   end
-  # end
+  def create
+    @notebook = Notebook.create(params.require(:notebook).permit(:name))
+
+    if @notebook.persisted?
+      redirect_to settings_path(@notebook), notice: "Created the #{@notebook} notebook."
+    else
+      render_new_notebook_form(status: :unprocessable_entity)
+    end
+  end
 
   def tags
 
@@ -113,5 +114,16 @@ class NotebooksController < ApplicationController
     return {} unless params[:notebook].is_a?(ActionController::Parameters)
 
     params.require(:notebook).permit(:remote)
+  end
+
+  private
+
+  # new and create skip the current_notebook before_action because a fresh
+  # install has no notebooks. When there are some, the form is shown with the
+  # usual sidebar, which needs a notebook: the last one visited, or any.
+  def render_new_notebook_form(status: :ok)
+    @current_notebook = current_user.notebooks.find_by(name: session[:notebook_name]) ||
+      current_user.notebooks.first
+    render :new, status: status
   end
 end
