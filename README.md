@@ -64,11 +64,19 @@ For a Rails console:
 ./bin/console
 ```
 
-### Mea culpa
+### Setting up notebooks
 
-Unfortunately, I've had no time to make anything easy to use. New users will have to drop into the Rails console and create a new Notebook, and then via the web interface add an ssh key for git syncing to work.
+On a fresh install, Arquivo asks you to name your first notebook. To create more, open the notebook switcher at the top of the sidebar and choose "New notebook".
 
-In the meantime, however, _advanced users_ are encouraged to poke thru the Dockerfile; development & deployment is intended to happen thru the corresponding container image.
+Each notebook is a git repository on disk. To back one up, or to sync it between computers, open the notebook's Settings page:
+
+1. **Generate key** creates an SSH key for the notebook and shows its public key. Add it to the remote repository; on GitHub, open the repository's Settings → Deploy keys → Add deploy key, paste the key, and tick "Allow write access".
+2. Enter the remote's address (for example, `git@github.com:you/notes.git`) and save.
+3. **Connect & sync**. Arquivo pushes the notebook to an empty repository. A notebook with no entries yet takes over a repository that already holds an Arquivo notebook, which is how you restore a notebook on another computer. A notebook that shares history with the repository syncs with it. If both have entries but unrelated histories, nothing changes.
+
+After that, Arquivo pushes each change you make, and pulls from the remote every so often while you use it.
+
+Development and deployment happen through the container image; _advanced users_ are encouraged to read the Dockerfile.
 
 ### Notebook installation
 
