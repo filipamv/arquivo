@@ -17,19 +17,9 @@ class NotebookRemoteTest < ActionDispatch::IntegrationTest
         notebook.push_to_git!
         notebook.pull_from_git!
 
-        invocations = fake_ssh_invocations(ssh_log)
         # git-receive-pack serves a push; git-upload-pack serves a pull.
-        ["git-receive-pack", "git-upload-pack"].each do |service|
-          connections = invocations.select { |argv| argv.last.start_with?(service) }
-          refute_empty connections, "expected git to run #{service} over ssh; ssh saw: #{invocations}"
-
-          connections.each do |argv|
-            options = argv.each_cons(2).to_a
-            assert_includes options, ["-i", identity.key_path]
-            assert_includes options, ["-o", "StrictHostKeyChecking=accept-new"]
-            assert_includes options, ["-o", "UserKnownHostsFile=#{identity.known_hosts_path}"]
-          end
-        end
+        assert_ssh_connections_use(identity, ssh_log, "git-receive-pack")
+        assert_ssh_connections_use(identity, ssh_log, "git-upload-pack")
 
         # The fake ran git's commands for real, so the push arrived.
         local = Git.open(notebook.to_folder_path)
@@ -179,7 +169,188 @@ class NotebookRemoteTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "f. connecting to an empty remote pushes the notebook" do
+    if Arquivo.static?
+      return
+    end
+
+    enable_local_sync do |tmpdir|
+      remote_path = File.join(tmpdir, "remote.git")
+      remote = create_bare_remote(remote_path)
+
+      with_fake_ssh do |ssh_log|
+        notebook = notebook_with_key("work", remote: "ssh://fakehost#{remote_path}")
+
+        connect(notebook)
+
+        assert_select ".flash", /Pushed/
+        local = Git.open(notebook.to_folder_path)
+        assert_equal local.revparse("HEAD"), remote.revparse(local.current_branch)
+        assert_ssh_connections_use(notebook.identity, ssh_log, "git-receive-pack")
+      end
+    end
+  end
+
+  test "g. connecting a fresh notebook to a remote with history adopts it" do
+    if Arquivo.static?
+      return
+    end
+
+    enable_local_sync do |tmpdir|
+      remote_path = File.join(tmpdir, "remote.git")
+      remote = create_bare_remote(remote_path, branch: "main")
+      identifiers = seed_remote(remote_path, name: "elsewhere", bodies: ["first", "second"], branch: "main",
+                                arquivo_path: File.join(tmpdir, "elsewhere"))
+
+      with_fake_ssh do |ssh_log|
+        notebook = notebook_with_key("work", remote: "ssh://fakehost#{remote_path}")
+
+        assert_no_difference "Notebook.count" do
+          connect(notebook)
+        end
+
+        assert_select ".flash", /2 entries/
+        assert_equal "work", notebook.reload.name
+        assert_equal identifiers.sort, notebook.entries.pluck(:identifier).sort
+        assert_equal identifiers.size, Entry.count
+        local = Git.open(notebook.to_folder_path)
+        assert_equal "main", local.current_branch
+        assert_equal remote.revparse("main"), local.revparse("HEAD")
+
+        # ls-remote and fetch both run git-upload-pack on the remote.
+        assert_ssh_connections_use(notebook.identity, ssh_log, "git-upload-pack", count: 2)
+      end
+    end
+  end
+
+  test "h. connecting a notebook with entries to an unrelated remote changes nothing" do
+    if Arquivo.static?
+      return
+    end
+
+    enable_local_sync do |tmpdir|
+      remote_path = File.join(tmpdir, "remote.git")
+      create_bare_remote(remote_path)
+      seed_remote(remote_path, name: "elsewhere", bodies: ["theirs"], branch: "master",
+                  arquivo_path: File.join(tmpdir, "elsewhere"))
+      notebook = Notebook.create!(name: "work", remote: remote_path)
+      notebook.entries.create!(body: "ours")
+      local = Git.open(notebook.to_folder_path)
+      log_before = local.log.map(&:sha)
+      entries_before = notebook.entries.pluck(:identifier, :body)
+
+      connect(notebook)
+
+      assert_select ".flash.flash-error", /unrelated/
+      assert_equal log_before, Git.open(notebook.to_folder_path).log.map(&:sha)
+      assert_equal entries_before, notebook.entries.pluck(:identifier, :body)
+      assert_equal entries_before.size, Entry.count
+    end
+  end
+
+  test "i. connecting again pulls the remote's new entries and pushes local ones" do
+    if Arquivo.static?
+      return
+    end
+
+    enable_local_sync do |tmpdir|
+      remote_path = File.join(tmpdir, "remote.git")
+      remote = create_bare_remote(remote_path)
+      notebook = Notebook.create!(name: "work", remote: remote_path)
+      connect(notebook)
+      assert_select ".flash", /Pushed/
+
+      # Another install, where this notebook is called "elsewhere", clones the
+      # remote and pushes a new entry. Its rows share this test's database, so
+      # it saves without syncing and its syncer writes to its own folder.
+      other_arquivo_path = File.join(tmpdir, "elsewhere")
+      other = Notebook.create!(name: "elsewhere", skip_local_sync: true)
+      Git.clone(remote_path, "elsewhere", path: File.join(other_arquivo_path, "notebooks"))
+      other_syncer = SyncWithGit.new(other, other_arquivo_path)
+      theirs = other.entries.create!(body: "written elsewhere", skip_local_sync: true)
+      other_syncer.sync_entry!(theirs)
+      other_syncer.push!
+
+      ours = notebook.entries.create!(body: "written here")
+
+      connect(notebook)
+
+      assert_select ".flash", /Synced/
+      assert_equal [ours.identifier, theirs.identifier].sort, notebook.entries.pluck(:identifier).sort
+      local = Git.open(notebook.to_folder_path)
+      assert_equal local.revparse("HEAD"), remote.revparse(local.current_branch)
+
+      # The other install edits its entry. Its file names the "elsewhere"
+      # notebook, but pulling the edit must keep the entry in this one.
+      other_syncer.pull!
+      theirs.update!(body: "edited elsewhere")
+      other_syncer.sync_entry!(theirs)
+      other_syncer.push!
+
+      connect(notebook)
+
+      assert_select ".flash", /Synced/
+      assert_equal "edited elsewhere", notebook.entries.find_by!(identifier: theirs.identifier).body
+    end
+  end
+
+  test "j. connecting to an unreachable remote shows git's error" do
+    if Arquivo.static?
+      return
+    end
+
+    enable_local_sync do |tmpdir|
+      notebook = Notebook.create!(name: "work", remote: File.join(tmpdir, "missing.git"))
+
+      connect(notebook)
+
+      assert_select ".flash.flash-error", /does not appear to be a git repository/
+    end
+  end
+
+  test "connecting a notebook without a remote asks for one" do
+    if Arquivo.static?
+      return
+    end
+
+    enable_local_sync do
+      notebook = Notebook.create!(name: "work")
+
+      connect(notebook)
+
+      assert_select ".flash.flash-error", /remote/
+      assert_empty Git.open(notebook.to_folder_path).remotes
+    end
+  end
+
   private
+
+  def notebook_with_key(name, remote:)
+    Notebook.create!(name: name, remote: remote, private_key: GitIdentity.generate_private_key("arquivo-test"))
+  end
+
+  # Presses "Connect & sync" and follows the redirect to the settings page.
+  def connect(notebook)
+    post connect_notebook_path(owner: notebook.owner, notebook: notebook)
+    assert_redirected_to settings_path(notebook)
+    follow_redirect!
+  end
+
+  # Checks that every ssh connection git made for `service`
+  # (git-upload-pack to read, git-receive-pack to push) used the identity.
+  def assert_ssh_connections_use(identity, ssh_log, service, count: nil)
+    invocations = fake_ssh_invocations(ssh_log)
+    connections = invocations.select { |argv| argv.last.start_with?(service) }
+    refute_empty connections, "expected git to run #{service} over ssh; ssh saw: #{invocations}"
+    assert_equal count, connections.size, "ssh saw: #{invocations}" if count
+
+    connections.each do |argv|
+      options = argv.each_cons(2).to_a
+      assert_includes options, ["-i", identity.key_path]
+      assert_includes options, ["-o", "StrictHostKeyChecking=accept-new"]
+      assert_includes options, ["-o", "UserKnownHostsFile=#{identity.known_hosts_path}"]
+    end
+  end
 
   # Not Git.init(path, bare: true): the git gem puts that bare repository in
   # path/.git rather than in path.

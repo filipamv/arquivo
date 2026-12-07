@@ -111,6 +111,14 @@ class NotebooksController < ApplicationController
     end
   end
 
+  # Runs inside the request: connecting takes seconds, and its outcome,
+  # including git's errors, goes straight back to whoever pressed the button.
+  def connect
+    result = ConnectToRemote.new(current_notebook).call
+    flash[result.success? ? :notice : :alert] = result.message
+    redirect_to settings_path(current_notebook)
+  end
+
   def notebook_params
     # The colour form sends no notebook attributes (see update).
     return {} unless params[:notebook].is_a?(ActionController::Parameters)

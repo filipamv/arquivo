@@ -226,7 +226,11 @@ class SyncWithGit
     end
   end
 
-  def pull!(override_notebook: false)
+  # Entries in this notebook's repository belong to this notebook, even when
+  # their files name another one: after adopting a remote, other installs may
+  # call the same notebook something else. Without override_notebook, pulling
+  # an edit to such an entry would move it to the other install's notebook.
+  def pull!(override_notebook: true)
     result = nil
     git_adapter.with_lock do
       begin
