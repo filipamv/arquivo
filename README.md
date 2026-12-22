@@ -79,7 +79,7 @@ For isolated development, use `bin/start-server` as described above.
 
 ```bash
 # set up a local copy in, for example, ~/code/arquivo
-git clone git@github.com:filipamv/arquivo.git ~/code
+git clone git@github.com:phillmv/arquivo.git ~/code
 
 # set up a data folder in, for example, ~/Documents/arquivo
 mkdir -p ~/Documents/arquivo
@@ -102,7 +102,7 @@ docker run -it -p "$ARQUIVO_PORT":3001 \
   -e RAILS_BIND \
   -v ~/Documents/arquivo/:/data \
   -v ~/code/arquivo:/arquivo \
-  ghcr.io/filipamv/arquivo-development:latest
+  ghcr.io/phillmv/arquivo-development:latest
 ```
 
-This should bind a webserver to http://localhost:12346/ , and off you go. Consult this repository for the Dockerfile. A production image is published to `ghcr.io/filipamv/arquivo`.
+This should bind a webserver to http://localhost:12346/ , and off you go. Consult this repository for the Dockerfile. A production image is published to `ghcr.io/phillmv/arquivo`.
