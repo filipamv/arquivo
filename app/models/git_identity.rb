@@ -1,12 +1,7 @@
 require "open3"
 require "shellwords"
 
-# A notebook's SSH identity: its key pair under <arquivo_path>/.identities/,
-# and the ssh command git uses to reach the notebook's remote with it. Every
-# git operation that talks to the remote (push, pull, ls-remote, fetch) runs
-# through the same core.sshCommand, so building it lives here rather than in
-# each caller. The private key exists only on disk; Arquivo never stores or
-# displays it.
+# Manages SSH keys for notebooks.
 class GitIdentity
   attr_reader :notebook, :arquivo_path
 
