@@ -178,10 +178,11 @@ class NotebookRemoteTest < ActionDispatch::IntegrationTest
     enable_local_sync do |tmpdir|
       remote_path = File.join(tmpdir, "remote.git")
       remote = create_bare_remote(remote_path)
+      # Created outside with_fake_ssh, so its repository is set up for the real
+      # ssh: only Connect re-applying the notebook's settings reaches the fake.
+      notebook = Notebook.create!(name: "work", remote: "ssh://fakehost#{remote_path}")
 
       with_fake_ssh do |ssh_log|
-        notebook = Notebook.create!(name: "work", remote: "ssh://fakehost#{remote_path}")
-
         connect(notebook)
 
         assert_select ".flash", /Pushed/
