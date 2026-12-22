@@ -23,15 +23,13 @@
       <h2>Git Stuff</h2>
     </div>
 
-    <% if @current_notebook.private_key.present? %>
-      <% identity = @current_notebook.identity %>
-      <% if identity.public_key %>
-        <p>SSH key fingerprint: <code><%= identity.fingerprint %></code></p>
-        <p>Public key, to add to the remote repository as a deploy key with write access:</p>
-        <pre class="mb-3"><%= identity.public_key %></pre>
-      <% else %>
-        <p class="mb-3">The stored SSH key is unreadable. Paste a new private key below to replace it.</p>
-      <% end %>
+    <% identity = @current_notebook.identity %>
+    <% if identity.public_key %>
+      <p>SSH key fingerprint: <code><%= identity.fingerprint %></code></p>
+      <p>Public key, to add to the remote repository as a deploy key with write access:</p>
+      <pre class="mb-3"><%= identity.public_key %></pre>
+    <% else %>
+      <p class="mb-3">This notebook has no SSH key yet.</p>
     <% end %>
 
     <%= render "notebooks/form", notebook: @current_notebook %>

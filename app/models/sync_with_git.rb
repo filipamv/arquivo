@@ -46,8 +46,8 @@ class SyncWithGit
     repo.config("pull.rebase", "false")
   end
 
-  # The key and ssh command are set up even when there is no remote yet, so a
-  # key can be created and registered with the remote before connecting.
+  # The ssh command is set up even when there is no remote yet, so the key can
+  # be registered with the remote before connecting.
   def setup_git_remote_and_key!
     git_adapter.with_lock do
       repo = git_adapter.open_repo(notebook_path)
@@ -60,9 +60,8 @@ class SyncWithGit
         repo.add_remote("origin", notebook.remote)
       end
 
-      if notebook.private_key.present?
-        identity = notebook.identity(arquivo_path)
-        identity.write!
+      identity = notebook.identity(arquivo_path)
+      if identity.exists?
         repo.config("core.sshCommand", identity.ssh_command)
       end
     end

@@ -1,40 +1,39 @@
 require 'test_helper'
 
 class NotebookSetupTest < ActionDispatch::IntegrationTest
-  test "the settings page never shows the stored private key, only its public half" do
+  test "the settings page shows the key's public half and fingerprint, never the private key" do
     # no notebook settings in static mode
     if Arquivo.static?
       return
     end
 
-    private_key = GitIdentity.generate_private_key("arquivo-test")
-    notebook = Notebook.create!(name: "test", private_key: private_key)
-    identity = notebook.identity
-    assert identity.public_key
-    assert identity.fingerprint
+    enable_local_sync do
+      notebook = Notebook.create!(name: "test")
+      identity = notebook.identity
+      identity.generate!
 
-    get settings_path(notebook)
-    assert_response :success
+      get settings_path(notebook)
+      assert_response :success
 
-    private_key.lines.map(&:strip).reject(&:empty?).each do |line|
-      refute_includes response.body, line
+      File.readlines(identity.key_path).map(&:strip).reject(&:empty?).each do |line|
+        refute_includes response.body, line
+      end
+      assert_includes response.body, identity.fingerprint
+      assert_includes response.body, identity.public_key
     end
-    assert_includes response.body, identity.fingerprint
-    assert_includes response.body, identity.public_key
   end
 
-  test "the settings page still renders when the stored key is unreadable" do
+  test "the settings page says when a notebook has no key yet" do
     if Arquivo.static?
       return
     end
 
-    notebook = Notebook.create!(name: "test", private_key: "SECRET-MARKER")
+    notebook = Notebook.create!(name: "test")
 
     get settings_path(notebook)
     assert_response :success
 
-    refute_includes response.body, "SECRET-MARKER"
-    assert_includes response.body, "unreadable"
+    assert_includes response.body, "no SSH key yet"
   end
 
   test "the settings form changes only the notebook's remote" do
@@ -45,13 +44,11 @@ class NotebookSetupTest < ActionDispatch::IntegrationTest
     enable_local_sync do
       notebook = Notebook.create!(name: "test")
 
-      patch notebook_path(notebook), params: { notebook: { name: "renamed", remote: "ssh://example.com/notes.git",
-                                                           private_key: "SECRET-MARKER" } }
+      patch notebook_path(notebook), params: { notebook: { name: "renamed", remote: "ssh://example.com/notes.git" } }
       assert_redirected_to settings_path(notebook)
 
       notebook.reload
       assert_equal "test", notebook.name
-      assert_nil notebook.private_key
       assert_equal "ssh://example.com/notes.git", notebook.remote
     end
   end

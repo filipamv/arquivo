@@ -95,7 +95,7 @@ class NotebooksController < ApplicationController
     end
 
     if @notebook.update(notebook_params)
-      if @notebook.saved_changes.values_at("remote", "private_key").compact.any?
+      if @notebook.saved_change_to_remote?
         @notebook.initialize_git
         @notebook.sync_git_settings!
       end

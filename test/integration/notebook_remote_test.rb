@@ -14,9 +14,8 @@ class NotebookRemoteTest < ActionDispatch::IntegrationTest
       remote = Git.bare(remote_path)
 
       with_fake_ssh do |ssh_log|
-        notebook = Notebook.create!(name: "test-notebook",
-                                    remote: "ssh://fakehost#{remote_path}",
-                                    private_key: GitIdentity.generate_private_key("arquivo-test"))
+        notebook = Notebook.create!(name: "test-notebook", remote: "ssh://fakehost#{remote_path}")
+        notebook.identity.generate!
         notebook.sync_git_settings!
         identity = notebook.identity
 
@@ -44,19 +43,22 @@ class NotebookRemoteTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "a key is set up for the notebook's repository before any remote is" do
+  test "the ssh command is set up for a notebook with a key before any remote is" do
     if Arquivo.static?
       return
     end
 
     enable_local_sync do
-      notebook = Notebook.create!(name: "test-notebook",
-                                  private_key: GitIdentity.generate_private_key("arquivo-test"))
+      notebook = Notebook.create!(name: "test-notebook")
+      repo = Git.open(notebook.to_folder_path)
+      # ssh ignores -i for a missing key and falls back to the user's own keys.
       notebook.sync_git_settings!
+      assert_nil repo.config["core.sshcommand"]
 
       identity = notebook.identity
-      assert File.exist?(identity.key_path)
-      repo = Git.open(notebook.to_folder_path)
+      identity.generate!
+      notebook.sync_git_settings!
+
       assert_equal identity.ssh_command, repo.config("core.sshCommand")
     end
   end

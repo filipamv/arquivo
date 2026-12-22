@@ -70,9 +70,9 @@ class Notebook < ApplicationRecord
     end
   end
 
-  # TODO: TEST THAT WE DON'T EXPORT THIS OR BETTER YET MOVE THE KEYS TO A DIFFERENT TABLE
+  # The remote is this install's setting, not part of the notebook's files.
   def export_attributes
-    self.attributes.except("id", "remote", "private_key")
+    self.attributes.except("id", "remote")
   end
 
   def to_yaml
