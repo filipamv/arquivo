@@ -5,7 +5,7 @@ end
 
 # files = Dir["/data/notebooks/*/*/*/*/*/*/file*yaml"]
 def check_all_the_checksums()
-  files = Dir["/Users/phillmv/Documents/arquivo/work/*/*/*/*/files/file*yaml"]
+  files = Dir["/Users/filipamv/Documents/arquivo/work/*/*/*/*/files/file*yaml"]
   match_fail = []
   match_match = []
   cmds = []
