@@ -48,6 +48,30 @@ and raises `IOError`, until someone deletes the file by hand. The lock file
 already contains the holder's PID; `with_lock` could treat a lock whose PID no
 longer exists as stale. (Read from the code; not reproduced.)
 
+### Let "Connect & sync" finish an adopt that stopped partway
+
+Adopting a remote checks out the remote's branch, then imports its entries
+one at a time, each in its own transaction. If the import stops partway (for
+example on an attachment whose checksum doesn't match its YAML), the entries
+imported so far stay. Pressing "Connect & sync" again then finds a notebook
+that has entries and shares history with the remote, so it pulls. The pull
+reports "Already up to date", and the remaining entries are never imported.
+
+The import itself is safe to run again: it skips entries whose files aren't
+newer, and attachments that are already attached. Connect should run it again
+when an adopt didn't finish, for example by recording that the adopt started
+and clearing the record when it completes.
+
+The same gap affects commits made by hand in the notebook's repository: a
+pull imports only what the pull itself changed, so those commits are never
+imported. A "re-import from disk" action would cover both cases. Until then,
+the import can be finished from a Rails console:
+
+```ruby
+notebook = Notebook.find_by!(name: "life")
+SyncFromDisk.new(notebook.to_folder_path, notebook, override_notebook: true).import_from_arquivo_folder
+```
+
 ### Report import failures by entry and file instead of failing the request
 
 When adopting a remote, an error other than git's own escapes
