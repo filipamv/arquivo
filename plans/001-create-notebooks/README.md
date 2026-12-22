@@ -1,5 +1,9 @@
 # 001: Create notebooks and connect them to a git remote from the UI
 
+Decisions made after this plan was written are in [DECISIONS.md](DECISIONS.md);
+known problems and improvements not yet scheduled are in
+[FOLLOWUPS.md](FOLLOWUPS.md).
+
 ## Motivation
 
 Arquivo's promise is that your notes live in plain files, in a git repository
