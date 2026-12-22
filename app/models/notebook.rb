@@ -8,12 +8,7 @@ class Notebook < ApplicationRecord
 
   has_many :sync_states, dependent: :delete_all
 
-  # The name is used both as a URL segment (/:owner/:notebook/...) and as the
-  # notebook's folder name under <arquivo_path>/notebooks/, so it must not
-  # contain slashes, dots or anything else that could escape that folder or
-  # break routing. Uniqueness ignores case because the folder may live on a
-  # case-insensitive filesystem (macOS and Windows defaults), where "Work" and
-  # "work" would share one git repository.
+  # macOS and Windows folders are case-insensitive: "Work" and "work" would share one repository.
   validates :name, presence: true,
                    uniqueness: { case_sensitive: false },
                    format: { with: /\A[a-z0-9][a-z0-9_-]*\z/i }
