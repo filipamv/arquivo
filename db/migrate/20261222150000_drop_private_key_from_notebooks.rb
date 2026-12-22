@@ -2,9 +2,9 @@ require "open3"
 
 # Private keys now live only on disk, at
 # <arquivo_path>/.identities/notebook-<id>.key next to their .pub. Saving a
-# key already wrote it there, so this normally finds every file in place; it
-# writes any that are missing before the column, and the last copy of a
-# missing key, is dropped.
+# key already wrote it there, so this normally finds every file in place. It
+# writes any that are missing before dropping the column, which would
+# otherwise take the last copy of those keys with it.
 #
 # Uses SQL rather than the app's models, which will keep changing after this
 # migration is written.
