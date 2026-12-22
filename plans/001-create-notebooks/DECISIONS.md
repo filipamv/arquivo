@@ -59,9 +59,12 @@ field on the settings page.
 instead of also in database rows and anything copied from them. And no private
 key has to be sent through a web form.
 
-**Supersedes**, in [README.md](README.md): the non-goal of keeping keys in the
-table; the "Keys" section's paste-your-own fallback; test e ("Blank keeps the
-key"); and `GitIdentity.generate_private_key` and `#write!`.
+**Supersedes** what [README.md](README.md) says about storing and pasting
+private keys: the non-goal of keeping keys in the table; the "Keys" section's
+paste-your-own fallback; tests c and d, which set and store `private_key`, and
+test e ("Blank keeps the key"); `GitIdentity.generate_private_key` and
+`#write!`; `update` dropping a blank `private_key`; and the settings page's
+"Use my own key" section.
 
 ## The create form turns names into valid notebook names (December 2026)
 
