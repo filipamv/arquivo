@@ -1,9 +1,10 @@
 class NotebooksController < ApplicationController
-  skip_before_action :current_notebook, :current_nwo, :check_imports, :resync_with_remotes, only: [:new, :create, :update]
+  # On POST /notebooks, params[:notebook] holds the form's fields, which
+  # current_notebook would try to look up as a notebook name.
+  skip_before_action :current_notebook, :current_nwo, :check_imports, :resync_with_remotes, only: [:create, :update]
 
   def new
     @notebook = Notebook.new
-    render_new_notebook_form
   end
 
   def create
@@ -15,7 +16,7 @@ class NotebooksController < ApplicationController
     if @notebook.persisted?
       redirect_to settings_path(@notebook), notice: "Created the #{@notebook} notebook."
     else
-      render_new_notebook_form(status: :unprocessable_entity)
+      render :new, status: :unprocessable_entity
     end
   end
 
@@ -117,16 +118,5 @@ class NotebooksController < ApplicationController
     return {} unless params[:notebook].is_a?(ActionController::Parameters)
 
     params.require(:notebook).permit(:remote)
-  end
-
-  private
-
-  # new and create skip the current_notebook before_action because a fresh
-  # install has no notebooks. When there are some, the form is shown with the
-  # usual sidebar, which needs a notebook: the last one visited, or any.
-  def render_new_notebook_form(status: :ok)
-    @current_notebook = current_user.notebooks.find_by(name: session[:notebook_name]) ||
-      current_user.notebooks.first
-    render :new, status: status
   end
 end

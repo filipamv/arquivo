@@ -94,11 +94,40 @@ class NotebookSetupTest < ActionDispatch::IntegrationTest
     end
 
     notebook = Notebook.create!(name: "work")
+    get timeline_path(notebook)
 
     get new_notebook_path
     assert_response :success
+    assert_select "h1", "New notebook"
     assert_select "form[action=?] input[name=?]", notebooks_path, "notebook[name]"
     assert_select ".sidebar-container a[href=?]", timeline_path(notebook)
+  end
+
+  test "with notebooks but none visited yet, the create form doesn't claim there are none" do
+    if Arquivo.static?
+      return
+    end
+
+    Notebook.create!(name: "work")
+
+    get new_notebook_path
+    assert_response :success
+    assert_select "h1", "New notebook"
+    assert_select "h1", { text: "Hey, stranger!", count: 0 }
+  end
+
+  test "a refused name with notebooks present re-renders the create form" do
+    if Arquivo.static?
+      return
+    end
+
+    notebook = Notebook.create!(name: "work")
+    get timeline_path(notebook)
+
+    post notebooks_path, params: { notebook: { name: "work" } }
+    assert_response :unprocessable_entity
+    assert_select "h1", "New notebook"
+    assert_select "#error_explanation", /Name has already been taken/
   end
 
   test "the settings page shows the key's public half and fingerprint, never the private key" do

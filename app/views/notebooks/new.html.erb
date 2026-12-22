@@ -9,7 +9,7 @@
   </div>
 <% end %>
 <div class="content-container">
-  <% if @current_notebook %>
+  <% if Notebook.any? %>
     <div class="pagehead">
       <h1>New notebook</h1>
     </div>
