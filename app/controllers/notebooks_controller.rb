@@ -112,10 +112,6 @@ class NotebooksController < ApplicationController
     # The colour form sends no notebook attributes (see update).
     return {} unless params[:notebook].is_a?(ActionController::Parameters)
 
-    permitted = params.require(:notebook).permit(:name, :remote, :private_key)
-    # The private key field is write-only: the form always renders it empty,
-    # so a blank submission means "keep the current key".
-    permitted.delete(:private_key) if permitted[:private_key].blank?
-    permitted
+    params.require(:notebook).permit(:remote)
   end
 end

@@ -37,21 +37,22 @@ class NotebookSetupTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "unreadable"
   end
 
-  test "submitting the settings form with a blank key keeps the stored key" do
+  test "the settings form changes only the notebook's remote" do
     if Arquivo.static?
       return
     end
 
     enable_local_sync do
-      private_key = GitIdentity.generate_private_key("arquivo-test")
-      notebook = Notebook.create!(name: "test", private_key: private_key)
+      notebook = Notebook.create!(name: "test")
 
-      patch notebook_path(notebook), params: { notebook: { remote: "ssh://example.com/notes.git", private_key: "" } }
+      patch notebook_path(notebook), params: { notebook: { name: "renamed", remote: "ssh://example.com/notes.git",
+                                                           private_key: "SECRET-MARKER" } }
       assert_redirected_to settings_path(notebook)
 
       notebook.reload
+      assert_equal "test", notebook.name
+      assert_nil notebook.private_key
       assert_equal "ssh://example.com/notes.git", notebook.remote
-      assert_equal private_key, notebook.private_key
     end
   end
 
