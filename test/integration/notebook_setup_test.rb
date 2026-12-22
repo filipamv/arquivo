@@ -90,7 +90,7 @@ class NotebookSetupTest < ActionDispatch::IntegrationTest
     assert_select "h1", { text: "Hey, stranger!", count: 0 }
   end
 
-  test "d. a notebook without a key can generate one, and replacing it asks first" do
+  test "a notebook without a key can generate one, and replacing it asks first" do
     if Arquivo.static?
       return
     end

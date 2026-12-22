@@ -170,7 +170,7 @@ class NotebookRemoteTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "f. connecting to an empty remote pushes the notebook" do
+  test "connecting to an empty remote pushes the notebook" do
     if Arquivo.static?
       return
     end
@@ -193,7 +193,7 @@ class NotebookRemoteTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "g. connecting a fresh notebook to a remote with history adopts it" do
+  test "connecting a fresh notebook to a remote with history adopts it" do
     if Arquivo.static?
       return
     end
@@ -225,7 +225,7 @@ class NotebookRemoteTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "h. connecting a notebook with entries to an unrelated remote changes nothing" do
+  test "connecting a notebook with entries to an unrelated remote changes nothing" do
     if Arquivo.static?
       return
     end
@@ -252,7 +252,7 @@ class NotebookRemoteTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "i. connecting again pulls the remote's new entries and pushes local ones" do
+  test "connecting again pulls the remote's new entries and pushes local ones" do
     if Arquivo.static?
       return
     end
@@ -287,7 +287,7 @@ class NotebookRemoteTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "j. connecting to an unreachable remote shows git's error" do
+  test "connecting to an unreachable remote shows git's error" do
     if Arquivo.static?
       return
     end
