@@ -17,6 +17,7 @@ class NotebookSetupTest < ActionDispatch::IntegrationTest
       File.readlines(identity.key_path).map(&:strip).reject(&:empty?).each do |line|
         refute_includes response.body, line
       end
+      assert_select "[name=?]", "notebook[private_key]", count: 0
       assert_includes response.body, identity.fingerprint
       assert_includes response.body, identity.public_key
     end
