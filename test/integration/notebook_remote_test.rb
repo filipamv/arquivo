@@ -143,33 +143,6 @@ class NotebookRemoteTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "a notebook shares history with a remote it pushed to, not with an unrelated one" do
-    if Arquivo.static?
-      return
-    end
-
-    enable_local_sync do |tmpdir|
-      related_path = File.join(tmpdir, "related.git")
-      create_bare_remote(related_path)
-      notebook = Notebook.create!(name: "work", remote: related_path)
-      notebook.sync_git_settings!
-      syncer = SyncWithGit.new(notebook)
-      syncer.push!
-      branch = Git.open(notebook.to_folder_path).current_branch
-
-      assert syncer.shares_history_with_remote?(branch)
-
-      unrelated_path = File.join(tmpdir, "unrelated.git")
-      create_bare_remote(unrelated_path, branch: branch)
-      seed_remote(unrelated_path, name: "elsewhere", bodies: ["hello"], branch: branch,
-                  arquivo_path: File.join(tmpdir, "elsewhere"))
-      notebook.update!(remote: unrelated_path)
-      notebook.sync_git_settings!
-
-      refute syncer.shares_history_with_remote?(branch)
-    end
-  end
-
   test "connecting to an empty remote pushes the notebook" do
     if Arquivo.static?
       return

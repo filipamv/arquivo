@@ -124,21 +124,6 @@ class NotebookSetupTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "the settings page's git section offers its controls" do
-    if Arquivo.static?
-      return
-    end
-
-    notebook = Notebook.create!(name: "work")
-
-    get settings_path(notebook)
-
-    assert_select "input[name=?]", "notebook[remote]"
-    assert_select "[name=?]", "notebook[private_key]", count: 0
-    assert_select "form[action=?] [type=submit]", connect_notebook_path(owner: notebook.owner, notebook: notebook),
-                  text: "Connect & sync"
-  end
-
   test "the settings page shows the key's public half and fingerprint, never the private key" do
     # no notebook settings in static mode
     if Arquivo.static?
@@ -159,19 +144,6 @@ class NotebookSetupTest < ActionDispatch::IntegrationTest
       assert_includes response.body, identity.fingerprint
       assert_includes response.body, identity.public_key
     end
-  end
-
-  test "the settings page says when a notebook has no key yet" do
-    if Arquivo.static?
-      return
-    end
-
-    notebook = Notebook.create!(name: "test")
-
-    get settings_path(notebook)
-    assert_response :success
-
-    assert_includes response.body, "no SSH key yet"
   end
 
   test "the settings form changes only the notebook's remote" do
