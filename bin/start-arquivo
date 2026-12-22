@@ -55,7 +55,7 @@ fi
 
 export ARQUIVO_USER=filipamv
 export ARQUIVO_GIT_EMAIL=filipamv@okayfail.com
-export ARQUIVO_GIT_NAME="Phill MV"
+export ARQUIVO_GIT_NAME="Filipa MV"
 export RAILS_MASTER_KEY=$(cat "$PROJECT_FOLDER"/config/master.key)
 export RAILS_BIND=tcp://0.0.0.0:3001
 
