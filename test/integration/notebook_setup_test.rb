@@ -88,21 +88,6 @@ class NotebookSetupTest < ActionDispatch::IntegrationTest
     assert_nil notebook.remote
   end
 
-  test "with notebooks, the create form appears in the usual page chrome" do
-    if Arquivo.static?
-      return
-    end
-
-    notebook = Notebook.create!(name: "work")
-    get timeline_path(notebook)
-
-    get new_notebook_path
-    assert_response :success
-    assert_select "h1", "New notebook"
-    assert_select "form[action=?] input[name=?]", notebooks_path, "notebook[name]"
-    assert_select ".sidebar-container a[href=?]", timeline_path(notebook)
-  end
-
   test "with notebooks but none visited yet, the create form doesn't claim there are none" do
     if Arquivo.static?
       return
@@ -121,8 +106,7 @@ class NotebookSetupTest < ActionDispatch::IntegrationTest
       return
     end
 
-    notebook = Notebook.create!(name: "work")
-    get timeline_path(notebook)
+    Notebook.create!(name: "work")
 
     post notebooks_path, params: { notebook: { name: "work" } }
     assert_response :unprocessable_entity

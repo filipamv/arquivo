@@ -1,7 +1,5 @@
 class NotebooksController < ApplicationController
-  # On POST /notebooks, params[:notebook] holds the form's fields, which
-  # current_notebook would try to look up as a notebook name.
-  skip_before_action :current_notebook, :current_nwo, :check_imports, :resync_with_remotes, only: [:create, :update]
+  skip_before_action :current_notebook, :current_nwo, :check_imports, :resync_with_remotes, only: [:new, :create, :update]
 
   def new
     @notebook = Notebook.new

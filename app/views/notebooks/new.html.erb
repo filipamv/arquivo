@@ -1,13 +1,8 @@
-<% if @current_notebook %>
-  <%= render partial: "shared/sidebar" %>
-<% else %>
-  <div class="sidebar-container">
-    <div class="mb-3">
-      <h1 class="arquivo"><a href="/">Arquivo</a></u></h1>
-    </div>
-
+<div class="sidebar-container">
+  <div class="mb-3">
+    <h1 class="arquivo"><a href="/">Arquivo</a></u></h1>
   </div>
-<% end %>
+</div>
 <div class="content-container">
   <% if Notebook.any? %>
     <div class="pagehead">
