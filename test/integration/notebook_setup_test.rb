@@ -134,8 +134,7 @@ class NotebookSetupTest < ActionDispatch::IntegrationTest
     get settings_path(notebook)
 
     assert_select "input[name=?]", "notebook[remote]"
-    assert_select ".content-container details summary", "Use my own key"
-    assert_select ".content-container details textarea[name=?]", "notebook[private_key]"
+    assert_select "[name=?]", "notebook[private_key]", count: 0
     assert_select "form[action=?] [type=submit]", connect_notebook_path(owner: notebook.owner, notebook: notebook),
                   text: "Connect & sync"
   end
