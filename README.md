@@ -70,7 +70,7 @@ On a fresh install, Arquivo asks you to name your first notebook. To create more
 
 Each notebook is a git repository on disk. To back one up, or to sync it between computers, open the notebook's Settings page:
 
-1. **Generate key** creates an SSH key for the notebook and shows its public key. Add it to the remote repository; on GitHub, open the repository's Settings → Deploy keys → Add deploy key, paste the key, and tick "Allow write access".
+1. Add the notebook's public key, shown on that page, to the remote repository. On GitHub, open the repository's Settings → Deploy keys → Add deploy key, paste the key, and tick "Allow write access". Arquivo generates each notebook's SSH key when the notebook is created and keeps the private key only on disk, under `.identities/` in the data folder. Notebooks created before that have a **Generate key** button instead.
 2. Enter the remote's SSH address (for example, `git@github.com:you/notes.git`) and save. HTTPS addresses aren't supported, because Arquivo connects with the notebook's SSH key.
 3. **Connect & sync**. Arquivo pushes the notebook to an empty repository. A notebook with no entries yet takes over a repository that already holds an Arquivo notebook, which is how you restore a notebook on another computer. A notebook that shares history with the repository syncs with it. If both have entries but unrelated histories, nothing changes.
 
