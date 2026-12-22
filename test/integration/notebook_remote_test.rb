@@ -180,7 +180,7 @@ class NotebookRemoteTest < ActionDispatch::IntegrationTest
       remote = create_bare_remote(remote_path)
 
       with_fake_ssh do |ssh_log|
-        notebook = notebook_with_key("work", remote: "ssh://fakehost#{remote_path}")
+        notebook = Notebook.create!(name: "work", remote: "ssh://fakehost#{remote_path}")
 
         connect(notebook)
 
@@ -204,7 +204,7 @@ class NotebookRemoteTest < ActionDispatch::IntegrationTest
                                 arquivo_path: File.join(tmpdir, "elsewhere"))
 
       with_fake_ssh do |ssh_log|
-        notebook = notebook_with_key("work", remote: "ssh://fakehost#{remote_path}")
+        notebook = Notebook.create!(name: "work", remote: "ssh://fakehost#{remote_path}")
 
         assert_no_difference "Notebook.count" do
           connect(notebook)
@@ -382,10 +382,6 @@ class NotebookRemoteTest < ActionDispatch::IntegrationTest
   ensure
     responder&.kill
     server&.close
-  end
-
-  def notebook_with_key(name, remote:)
-    Notebook.create!(name: name, remote: remote, private_key: GitIdentity.generate_private_key("arquivo-test"))
   end
 
   # Presses "Connect & sync" and follows the redirect to the settings page.
