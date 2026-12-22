@@ -15,8 +15,6 @@ class NotebookRemoteTest < ActionDispatch::IntegrationTest
 
       with_fake_ssh do |ssh_log|
         notebook = Notebook.create!(name: "test-notebook", remote: "ssh://fakehost#{remote_path}")
-        notebook.identity.generate!
-        notebook.sync_git_settings!
         identity = notebook.identity
 
         notebook.push_to_git!
@@ -43,14 +41,31 @@ class NotebookRemoteTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "the ssh command is set up for a notebook with a key before any remote is" do
+  test "creating a notebook generates its key and points git's ssh command at it" do
     if Arquivo.static?
       return
     end
 
     enable_local_sync do
       notebook = Notebook.create!(name: "test-notebook")
+
+      identity = notebook.identity
+      assert_match(/\Assh-ed25519 \S+ arquivo-test-notebook\z/, identity.public_key)
+      assert_equal identity.ssh_command, Git.open(notebook.to_folder_path).config("core.sshCommand")
+    end
+  end
+
+  test "a notebook created before keys were generated gets an ssh command once it has a key" do
+    if Arquivo.static?
+      return
+    end
+
+    enable_local_sync do
+      notebook = Notebook.create!(name: "test-notebook", skip_local_sync: true)
+      notebook.skip_local_sync = false
+      notebook.initialize_git
       repo = Git.open(notebook.to_folder_path)
+
       # ssh ignores -i for a missing key and falls back to the user's own keys.
       notebook.sync_git_settings!
       assert_nil repo.config["core.sshcommand"]
@@ -58,7 +73,6 @@ class NotebookRemoteTest < ActionDispatch::IntegrationTest
       identity = notebook.identity
       identity.generate!
       notebook.sync_git_settings!
-
       assert_equal identity.ssh_command, repo.config("core.sshCommand")
     end
   end

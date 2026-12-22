@@ -10,7 +10,6 @@ class NotebookSetupTest < ActionDispatch::IntegrationTest
     enable_local_sync do
       notebook = Notebook.create!(name: "test")
       identity = notebook.identity
-      identity.generate!
 
       get settings_path(notebook)
       assert_response :success
