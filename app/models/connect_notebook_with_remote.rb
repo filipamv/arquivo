@@ -10,8 +10,9 @@
 # Merging unrelated histories is deliberately unsupported. Three more outcomes
 # cover a notebook with no remote (:no_remote), one saved with an HTTPS remote
 # before those were refused (:http_remote), and git failing after the remote
-# was reached, e.g. a deploy key without write access (:failed).
-class ConnectToRemote
+# was reached, e.g. a deploy key without write access (:failed). Only git's
+# errors become outcomes; anything else, such as an import failing, raises.
+class ConnectNotebookWithRemote
   Result = Struct.new(:outcome, :message) do
     def success?
       [:pushed, :adopted, :synced].include?(outcome)
@@ -20,11 +21,15 @@ class ConnectToRemote
 
   attr_reader :notebook
 
+  def self.connect!(notebook)
+    new(notebook).connect!
+  end
+
   def initialize(notebook)
     @notebook = notebook
   end
 
-  def call
+  def connect!
     if notebook.remote.blank?
       return Result.new(:no_remote, "Add a remote to this notebook before connecting it.")
     end

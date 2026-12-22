@@ -75,10 +75,11 @@ SyncFromDisk.new(notebook.to_folder_path, notebook, override_notebook: true).imp
 ### Report import failures by entry and file instead of failing the request
 
 When adopting a remote, an error other than git's own escapes
-`ConnectToRemote` and becomes a 500. For example, an attachment whose bytes
-don't match the checksum in its YAML raises `ActiveStorage::IntegrityError`,
-and nothing names the entry or file that failed. `ConnectToRemote` should
-catch these and report which entry and file the import stopped at.
+`ConnectNotebookWithRemote` and becomes a 500. For example, an attachment
+whose bytes don't match the checksum in its YAML raises
+`ActiveStorage::IntegrityError`, and nothing names the entry or file that
+failed. `ConnectNotebookWithRemote` should catch these and report which entry
+and file the import stopped at.
 
 `SyncFromDisk#import_from_arquivo_folder` also calls `binding.pry` when an
 entry's YAML can't be parsed. In the development server, which runs with a

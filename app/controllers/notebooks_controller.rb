@@ -121,7 +121,7 @@ class NotebooksController < ApplicationController
   # Runs inside the request: connecting takes seconds, and its outcome,
   # including git's errors, goes straight back to whoever pressed the button.
   def connect
-    result = ConnectToRemote.new(current_notebook).call
+    result = ConnectNotebookWithRemote.connect!(current_notebook)
     flash[result.success? ? :notice : :alert] = result.message
     redirect_to settings_path(current_notebook)
   end
