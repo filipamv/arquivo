@@ -90,13 +90,17 @@ class NotebookSetupTest < ActionDispatch::IntegrationTest
     assert_select "h1", { text: "Hey, stranger!", count: 0 }
   end
 
-  test "d. generating a key stores an Ed25519 key, applies it, and shows its public half" do
+  test "d. a notebook without a key can generate one, and replacing it asks first" do
     if Arquivo.static?
       return
     end
 
     enable_local_sync do
-      notebook = Notebook.create!(name: "work")
+      # Notebooks created before keys were generated on creation have none.
+      notebook = Notebook.create!(name: "work", skip_local_sync: true)
+      notebook.skip_local_sync = false
+      notebook.initialize_git
+      identity = notebook.identity
       generate_path = generate_notebook_key_path(owner: notebook.owner, notebook: notebook)
 
       get settings_path(notebook)
@@ -105,7 +109,6 @@ class NotebookSetupTest < ActionDispatch::IntegrationTest
       post generate_path
       assert_redirected_to settings_path(notebook)
 
-      identity = notebook.reload.identity
       assert_match(/\Assh-ed25519 \S+ arquivo-work\z/, identity.public_key)
       assert_equal identity.ssh_command, Git.open(notebook.to_folder_path).config("core.sshCommand")
 
@@ -114,6 +117,10 @@ class NotebookSetupTest < ActionDispatch::IntegrationTest
       # The current key may already be registered as a deploy key, so
       # replacing it asks first.
       assert_select "form[action=?] [type=submit][data-confirm]", generate_path, text: /Replace/
+
+      first_public_key = identity.public_key
+      post generate_path
+      refute_equal first_public_key, identity.public_key
     end
   end
 

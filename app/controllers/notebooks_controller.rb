@@ -109,10 +109,10 @@ class NotebooksController < ApplicationController
     end
   end
 
-  # Arquivo generates the key so that no private key needs to be pasted into a
-  # web form; only its public half is shown, to be registered on the remote.
+  # Notebooks get a key when they're created. This gives one to notebooks
+  # created before that, and replaces a key that may have leaked.
   def generate_key
-    current_notebook.update!(private_key: GitIdentity.generate_private_key("arquivo-#{current_notebook}"))
+    current_notebook.identity.generate!
     current_notebook.sync_git_settings!
     redirect_to settings_path(current_notebook),
                 notice: "Generated a new SSH key. Add its public key to your remote as a deploy key with write access."
