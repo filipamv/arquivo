@@ -46,8 +46,6 @@ class SyncWithGit
     repo.config("pull.rebase", "false")
   end
 
-  # The ssh command is set up even when there is no remote yet, so the key can
-  # be registered with the remote before connecting.
   def setup_git_remote_and_key!
     git_adapter.with_lock do
       repo = git_adapter.open_repo(notebook_path)
