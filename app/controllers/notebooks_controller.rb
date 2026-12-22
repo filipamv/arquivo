@@ -7,7 +7,10 @@ class NotebooksController < ApplicationController
   end
 
   def create
-    @notebook = Notebook.create(params.require(:notebook).permit(:name))
+    # Here rather than in Notebook: importers must refuse a name they can't
+    # use, not rename a notebook whose entries refer to it by name.
+    name = params.require(:notebook).permit(:name)[:name].to_s.parameterize
+    @notebook = Notebook.create(name: name)
 
     if @notebook.persisted?
       redirect_to settings_path(@notebook), notice: "Created the #{@notebook} notebook."

@@ -26,23 +26,43 @@ class NotebookSetupTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "names that are unsafe or taken are refused without touching the data folder" do
+  test "the create form turns a name into a safe address inside the notebooks folder" do
+    if Arquivo.static?
+      return
+    end
+
+    enable_local_sync do
+      {
+        "My Notes!" => "my-notes",
+        "../evil" => "evil",
+        "has.dot" => "has-dot",
+      }.each do |submitted, name|
+        post notebooks_path, params: { notebook: { name: submitted } }
+
+        notebook = Notebook.find_by(name: name)
+        assert notebook, "#{submitted.inspect} should create a notebook called #{name.inspect}"
+        assert_redirected_to settings_path(notebook)
+      end
+
+      arquivo_path = Setting.get(:arquivo, :arquivo_path)
+      assert_equal ["evil", "has-dot", "my-notes"], Dir.children(File.join(arquivo_path, "notebooks")).sort
+      refute File.exist?(File.join(arquivo_path, "evil"))
+    end
+  end
+
+  test "names that are still invalid or taken are refused without touching the data folder" do
     if Arquivo.static?
       return
     end
 
     enable_local_sync do |tmpdir|
       Notebook.create!(name: "work")
-      # The whole temporary folder, not just the notebooks folder: a name like
-      # "../evil" would land next to it.
       files_before = Dir.glob("**/*", File::FNM_DOTMATCH, base: tmpdir).sort
 
       {
-        "has.dot" => "is invalid",
-        "../evil" => "is invalid",
-        "a/b" => "is invalid",
         "_" => "is invalid",
         "" => "can't be blank",
+        "!!!" => "can't be blank",
         "work" => "has already been taken",
         "Work" => "has already been taken",
       }.each do |name, message|
