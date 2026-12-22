@@ -66,7 +66,7 @@ For a Rails console:
 
 ### Setting up notebooks
 
-On a fresh install, Arquivo asks you to name your first notebook. To create more, open the notebook switcher at the top of the sidebar and choose "New notebook".
+On a fresh install, Arquivo asks you to name your first notebook. To create more, go to `/notebooks/new`, for example http://localhost:3000/notebooks/new.
 
 Each notebook is a git repository on disk. To back one up, or to sync it between computers, open the notebook's Settings page:
 
