@@ -72,7 +72,7 @@ class EntryRendererTest < ActiveSupport::TestCase
     if Arquivo.static?
       assert_equal "<p data-sourcepos=\"1:1-1:13\"> <a href=\"/tags/foo\">#foo</a> bar <a href=\"/tags/baz\">#baz</a></p>", hashtag_markdown_html
     else
-      assert_equal "<p data-sourcepos=\"1:1-1:13\"> <a href=\"/phillmv/test/timeline/search?query=%23foo\">#foo</a> bar <a href=\"/phillmv/test/timeline/search?query=%23baz\">#baz</a></p>", hashtag_markdown_html
+      assert_equal "<p data-sourcepos=\"1:1-1:13\"> <a href=\"/filipamv/test/timeline/search?query=%23foo\">#foo</a> bar <a href=\"/filipamv/test/timeline/search?query=%23baz\">#baz</a></p>", hashtag_markdown_html
     end
   end
 
@@ -89,7 +89,7 @@ class EntryRendererTest < ActiveSupport::TestCase
     if Arquivo.static?
       assert_equal "<p data-sourcepos=\"1:1-1:13\"><a href=\"/contacts/foo\" class=\"user-mention\">@foo</a> bar <a href=\"/contacts/baz\" class=\"user-mention\">@baz</a></p>", contact_markdown_html
     else
-      assert_equal "<p data-sourcepos=\"1:1-1:13\"><a href=\"/phillmv/test/timeline/search?query=%40foo\" class=\"user-mention\">@foo</a> bar <a href=\"/phillmv/test/timeline/search?query=%40baz\" class=\"user-mention\">@baz</a></p>", contact_markdown_html
+      assert_equal "<p data-sourcepos=\"1:1-1:13\"><a href=\"/filipamv/test/timeline/search?query=%40foo\" class=\"user-mention\">@foo</a> bar <a href=\"/filipamv/test/timeline/search?query=%40baz\" class=\"user-mention\">@baz</a></p>", contact_markdown_html
     end
   end
 
