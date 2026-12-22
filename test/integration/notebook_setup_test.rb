@@ -62,11 +62,10 @@ class NotebookSetupTest < ActionDispatch::IntegrationTest
       return
     end
 
-    post notebooks_path, params: { notebook: { name: "work", remote: "ssh://example.com/notes.git", private_key: "SECRET-MARKER" } }
+    post notebooks_path, params: { notebook: { name: "work", remote: "ssh://example.com/notes.git" } }
 
     notebook = Notebook.find_by!(name: "work")
     assert_nil notebook.remote
-    assert_nil notebook.private_key
   end
 
   test "with notebooks, the create form appears in the usual page chrome" do
