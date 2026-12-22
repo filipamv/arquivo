@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+# Both modes use the same development database. Use --attach to reuse the
+# running server container; remaining arguments are forwarded to Rails.
+source "$(dirname "${BASH_SOURCE[0]}")/helpers/development.sh"
+
+if [ "${1:-}" = "--attach" ]; then
+  shift
+  exec docker exec --interactive --tty "$DEVELOPMENT_SERVER_NAME" ./bin/rails console "$@"
+fi
+
+prepare_development_container
+
+exec docker run "${DEVELOPMENT_DOCKER_ARGS[@]}" "$DEVELOPMENT_IMAGE" \
+  bash -c './bin/rails db:prepare && exec ./bin/rails console "$@"' -- "$@"
