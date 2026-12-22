@@ -98,18 +98,22 @@ repository. Writing attachments under a name that can't collide (for example,
 prefixed with the attachment's position or its blob key) would fix new
 exports; existing repositories keep the damage.
 
-### Stop the settings form from renaming notebooks
-
-`NotebooksController#update` still permits `:name`. Entries, tags, and other
-records refer to their notebook by name, and the notebook's folder is named
-after it, so a rename would orphan all of them. Either stop permitting
-`:name`, or implement renaming properly.
-
 ### Make `ApplicationController#current_notebook` return the notebook
 
 The method's last expression assigns to the session, so the first call in a
 request returns the notebook's name (a String), not the notebook. Callers that
 use its return value instead of `@current_notebook` get a String.
+
+It also takes `params[:notebook]` to be a notebook name. On `POST /notebooks`
+that parameter holds the create form's fields, so running the method there
+raises `TypeError: can't cast ActionController::Parameters` once any notebook
+exists; `NotebooksController` skips it for `create`.
+
+Once it's fixed, `NotebooksController#update` should use `current_notebook`
+instead of its own lookup by `params[:id] || params[:notebook]`. That needs the
+git settings form to post to the scoped `update_notebook_path` (today it posts
+to `/notebooks/:id`, where `current_notebook` would fall back to the session's
+last notebook), and the `skip_before_action` for `update` to go.
 
 ### Limit `resources :notebooks` to the actions that exist
 
