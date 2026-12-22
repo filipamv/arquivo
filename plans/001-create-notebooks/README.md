@@ -233,10 +233,7 @@ command, and key handling is its own concern.
 *As built, the new primitives run the git CLI in the notebook's repository
 rather than through the `git` gem (1.7.0): the gem's `ls_remote` runs outside
 any repository, so `core.sshCommand` wouldn't apply, and its errors mix the
-command line into git's output. `#pull!` also now files every pulled entry
-under the pulling notebook (`override_notebook` defaults to true); otherwise
-pulling an edit made on an install that calls the notebook something else
-moves the entry out of this notebook.*
+command line into git's output.*
 
 ### `ConnectToRemote` (new, `app/models/connect_to_remote.rb`)
 

@@ -130,12 +130,10 @@ class SyncWithGit
       git!("checkout", "-B", branch, "origin/#{branch}")
       setup_git_config(git_adapter.open_repo(notebook_path))
 
-      # The remote's files name the notebook they were written in, which may
-      # have had another name; the entries belong to this notebook.
-      # Passing the notebook also stops SyncFromDisk from creating one from
-      # the remote's notebook.yaml, and it imports entries without committing
-      # or pushing each one.
-      SyncFromDisk.new(notebook_path, notebook, override_notebook: true).import_from_arquivo_folder
+      # Passing the notebook stops SyncFromDisk from creating one from the
+      # remote's notebook.yaml, and it imports entries without committing or
+      # pushing each one.
+      SyncFromDisk.new(notebook_path, notebook).import_from_arquivo_folder
     end
   end
 
@@ -220,11 +218,7 @@ class SyncWithGit
     end
   end
 
-  # Entries in this notebook's repository belong to this notebook, even when
-  # their files name another one: after adopting a remote, other installs may
-  # call the same notebook something else. Without override_notebook, pulling
-  # an edit to such an entry would move it to the other install's notebook.
-  def pull!(override_notebook: true)
+  def pull!(override_notebook: false)
     result = nil
     git_adapter.with_lock do
       begin

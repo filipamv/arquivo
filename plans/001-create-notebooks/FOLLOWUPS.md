@@ -69,7 +69,7 @@ the import can be finished from a Rails console:
 
 ```ruby
 notebook = Notebook.find_by!(name: "life")
-SyncFromDisk.new(notebook.to_folder_path, notebook, override_notebook: true).import_from_arquivo_folder
+SyncFromDisk.new(notebook.to_folder_path, notebook).import_from_arquivo_folder
 ```
 
 ### Report import failures by entry and file instead of failing the request

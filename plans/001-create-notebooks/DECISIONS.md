@@ -77,3 +77,15 @@ This happens in the controller, not in `Notebook`. Importers create notebooks
 from names on disk, and entries refer to their notebook by name, so an
 importer must refuse a name it can't use rather than silently rename the
 notebook.
+
+## A notebook has the same name on every install (December 2026)
+
+Pulling and adopting import entries as their files describe them, including
+the name of the notebook they belong to. That assumes the notebook is called
+the same thing on every install that shares its remote, which is how
+notebooks are used in practice. Importing isn't adversarial, so Arquivo
+doesn't defend against a remote written under another name.
+
+`SyncFromDisk`'s `override_notebook` flag, which files every imported entry
+under the importing notebook regardless of its file, stays a testing aid:
+tests that simulate two installs in one database need two notebook names.

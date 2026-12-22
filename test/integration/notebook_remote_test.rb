@@ -201,7 +201,7 @@ class NotebookRemoteTest < ActionDispatch::IntegrationTest
     enable_local_sync do |tmpdir|
       remote_path = File.join(tmpdir, "remote.git")
       remote = create_bare_remote(remote_path, branch: "main")
-      identifiers = seed_remote(remote_path, name: "elsewhere", bodies: ["first", "second"], branch: "main",
+      identifiers = seed_remote(remote_path, name: "work", bodies: ["first", "second"], branch: "main",
                                 arquivo_path: File.join(tmpdir, "elsewhere"))
 
       with_fake_ssh do |ssh_log|
@@ -264,16 +264,17 @@ class NotebookRemoteTest < ActionDispatch::IntegrationTest
       connect(notebook)
       assert_select ".flash", /Pushed/
 
-      # Another install, where this notebook is called "elsewhere", clones the
-      # remote and pushes a new entry. Its rows share this test's database, so
-      # it saves without syncing and its syncer writes to its own folder.
+      # Another install of the same notebook clones the remote and pushes a
+      # new entry. That install shares this test's database, so its entry is
+      # saved without syncing, written to that install's folder, and then
+      # removed from the database, as if only that install had it.
       other_arquivo_path = File.join(tmpdir, "elsewhere")
-      other = Notebook.create!(name: "elsewhere", skip_local_sync: true)
-      Git.clone(remote_path, "elsewhere", path: File.join(other_arquivo_path, "notebooks"))
-      other_syncer = SyncWithGit.new(other, other_arquivo_path)
-      theirs = other.entries.create!(body: "written elsewhere", skip_local_sync: true)
+      Git.clone(remote_path, "work", path: File.join(other_arquivo_path, "notebooks"))
+      other_syncer = SyncWithGit.new(notebook, other_arquivo_path)
+      theirs = notebook.entries.create!(body: "written elsewhere", skip_local_sync: true)
       other_syncer.sync_entry!(theirs)
       other_syncer.push!
+      theirs.delete
 
       ours = notebook.entries.create!(body: "written here")
 
@@ -283,18 +284,6 @@ class NotebookRemoteTest < ActionDispatch::IntegrationTest
       assert_equal [ours.identifier, theirs.identifier].sort, notebook.entries.pluck(:identifier).sort
       local = Git.open(notebook.to_folder_path)
       assert_equal local.revparse("HEAD"), remote.revparse(local.current_branch)
-
-      # The other install edits its entry. Its file names the "elsewhere"
-      # notebook, but pulling the edit must keep the entry in this one.
-      other_syncer.pull!
-      theirs.update!(body: "edited elsewhere")
-      other_syncer.sync_entry!(theirs)
-      other_syncer.push!
-
-      connect(notebook)
-
-      assert_select ".flash", /Synced/
-      assert_equal "edited elsewhere", notebook.entries.find_by!(identifier: theirs.identifier).body
     end
   end
 
