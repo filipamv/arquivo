@@ -35,7 +35,8 @@ a Rails console:
 ## Non-goals
 
 - Moving keys out of the `notebooks` table. The private key stays in its
-  current column.
+  current column. *Superseded in review: private keys now live only on disk,
+  and the column is dropped; see [DECISIONS.md](DECISIONS.md).*
 - Surfacing failures from the background push and pull jobs. Connecting
   reports its own errors synchronously; background failures remain log-only.
 - Merging unrelated histories (a notebook with its own entries connected to a
