@@ -170,7 +170,7 @@ class NotebookSetupTest < ActionDispatch::IntegrationTest
 
     notebook = Notebook.create!(name: "test")
 
-    patch notebook_path(notebook), params: { notebook: { remote: "https://github.com/you/notes.git" } }
+    patch notebook_path(notebook), params: { notebook: { remote: "https://example.com/you/notes.git" } }
     assert_redirected_to settings_path(notebook)
     assert_nil notebook.reload.remote
 

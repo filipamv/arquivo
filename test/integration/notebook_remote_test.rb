@@ -297,7 +297,7 @@ class NotebookRemoteTest < ActionDispatch::IntegrationTest
     enable_local_sync do
       notebook = Notebook.create!(name: "work")
       # Saved before HTTPS remotes were refused; the validation would stop it now.
-      notebook.update_column(:remote, "https://github.com/you/notes.git")
+      notebook.update_column(:remote, "https://example.com/you/notes.git")
 
       connect(notebook)
 
