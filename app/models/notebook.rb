@@ -13,6 +13,13 @@ class Notebook < ApplicationRecord
                    uniqueness: { case_sensitive: false },
                    format: { with: /\A[a-z0-9][a-z0-9_-]*\z/i }
 
+  # Arquivo reaches remotes with the notebook's SSH key (see GitIdentity) and
+  # has no way to sign in over HTTP(S): git would ask for a username and
+  # password that nobody is there to type. Only checked when the remote
+  # changes, so notebooks saved with one before this check still save.
+  HTTP_REMOTE = %r{\Ahttps?://}i
+  validate :remote_is_not_http, if: :will_save_change_to_remote?
+
   after_create :initialize_git, :generate_identity
   attr_accessor :skip_local_sync
 
@@ -45,6 +52,10 @@ class Notebook < ApplicationRecord
 
   def identity(arquivo_path = nil)
     GitIdentity.new(self, arquivo_path)
+  end
+
+  def http_remote?
+    remote.to_s.match?(HTTP_REMOTE)
   end
 
   def to_s
@@ -123,6 +134,14 @@ class Notebook < ApplicationRecord
   end
 
   private
+
+  def remote_is_not_http
+    if http_remote?
+      errors.add(:remote, :http_remote,
+                 message: "must be an SSH address, such as git@github.com:you/notes.git. " \
+                          "Arquivo connects with the notebook's SSH key and can't sign in over HTTPS")
+    end
+  end
 
   def syncs_to_disk?
     !(skip_local_sync || Rails.application.config.skip_local_sync || Arquivo.static?)

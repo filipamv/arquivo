@@ -28,6 +28,29 @@ class NotebookTest < ActiveSupport::TestCase
     end
   end
 
+  test "accepts SSH remotes, local paths, and no remote" do
+    ["git@github.com:you/notes.git", "ssh://git@github.com/you/notes.git", "/srv/git/notes.git", nil, ""].each do |remote|
+      notebook = Notebook.new(name: "work", remote: remote)
+      assert notebook.valid?, "expected #{remote.inspect} to be valid, got: #{notebook.errors.full_messages}"
+    end
+  end
+
+  test "rejects HTTP and HTTPS remotes" do
+    ["https://github.com/you/notes.git", "HTTP://example.com/notes.git"].each do |remote|
+      notebook = Notebook.new(name: "work", remote: remote)
+      refute notebook.valid?, "expected #{remote.inspect} to be invalid"
+      assert notebook.errors.of_kind?(:remote, :http_remote)
+    end
+  end
+
+  test "a notebook saved with an HTTPS remote before they were refused can still be saved" do
+    notebook = Notebook.create!(name: "work")
+    notebook.update_column(:remote, "https://github.com/you/notes.git")
+
+    notebook.colour = "purple"
+    assert notebook.save, notebook.errors.full_messages.to_sentence
+  end
+
   test "rejects a name that is already taken, ignoring case" do
     Notebook.create!(name: "work")
 

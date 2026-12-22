@@ -1,3 +1,4 @@
+require "socket"
 require 'test_helper'
 
 class NotebookRemoteTest < ActionDispatch::IntegrationTest
@@ -325,7 +326,63 @@ class NotebookRemoteTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "connecting a notebook saved with an HTTPS remote asks for its SSH address" do
+    if Arquivo.static?
+      return
+    end
+
+    enable_local_sync do
+      notebook = Notebook.create!(name: "work")
+      # Saved before HTTPS remotes were refused; the validation would stop it now.
+      notebook.update_column(:remote, "https://github.com/you/notes.git")
+
+      connect(notebook)
+
+      assert_select ".flash.flash-error", /SSH address/
+      assert_empty Git.open(notebook.to_folder_path).remotes
+    end
+  end
+
+  test "git fails instead of prompting for a username and password" do
+    if Arquivo.static?
+      return
+    end
+
+    enable_local_sync do
+      with_http_remote_requiring_a_password do |url|
+        notebook = Notebook.create!(name: "work")
+        notebook.update_column(:remote, url)
+        notebook.sync_git_settings!
+
+        error = assert_raises(SyncWithGit::Error) { SyncWithGit.new(notebook).pull! }
+        # Without a terminal, git's prompt fails anyway ("No such device or
+        # address"); in the development server, which has one, it waits for
+        # an answer that never comes.
+        assert_match(/terminal prompts disabled/, error.message)
+      end
+    end
+  end
+
   private
+
+  # Serves every request with a 401 asking for HTTP Basic credentials, which
+  # makes git ask for a username, and yields a remote URL pointing at it.
+  def with_http_remote_requiring_a_password
+    server = TCPServer.new("127.0.0.1", 0)
+    responder = Thread.new do
+      loop do
+        client = server.accept
+        while (line = client.gets) && line != "\r\n"; end
+        client.write "HTTP/1.1 401 Unauthorized\r\nWWW-Authenticate: Basic realm=\"notes\"\r\n" \
+                     "Content-Length: 0\r\nConnection: close\r\n\r\n"
+        client.close
+      end
+    end
+    yield "http://127.0.0.1:#{server.addr[1]}/you/notes.git"
+  ensure
+    responder&.kill
+    server&.close
+  end
 
   def notebook_with_key(name, remote:)
     Notebook.create!(name: name, remote: remote, private_key: GitIdentity.generate_private_key("arquivo-test"))

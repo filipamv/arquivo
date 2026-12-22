@@ -7,9 +7,10 @@
 #   remote and notebook share history           -> pull, then push   (:synced)
 #   notebook has entries, histories unrelated   -> nothing changes   (:diverged)
 #
-# Merging unrelated histories is deliberately unsupported. Two more outcomes
-# cover a notebook with no remote (:no_remote) and git failing after the
-# remote was reached, e.g. a deploy key without write access (:failed).
+# Merging unrelated histories is deliberately unsupported. Three more outcomes
+# cover a notebook with no remote (:no_remote), one saved with an HTTPS remote
+# before those were refused (:http_remote), and git failing after the remote
+# was reached, e.g. a deploy key without write access (:failed).
 class ConnectToRemote
   Result = Struct.new(:outcome, :message) do
     def success?
@@ -26,6 +27,13 @@ class ConnectToRemote
   def call
     if notebook.remote.blank?
       return Result.new(:no_remote, "Add a remote to this notebook before connecting it.")
+    end
+
+    # Notebooks saved before HTTPS remotes were refused may still have one.
+    if notebook.http_remote?
+      return Result.new(:http_remote, "#{notebook.remote} is an HTTPS address, and Arquivo connects with the " \
+                                      "notebook's SSH key. Change the remote to the repository's SSH address, " \
+                                      "such as git@github.com:you/notes.git.")
     end
 
     syncer = SyncWithGit.new(notebook)

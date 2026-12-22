@@ -185,6 +185,21 @@ class NotebookSetupTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "the settings form refuses an HTTPS remote and says why" do
+    if Arquivo.static?
+      return
+    end
+
+    notebook = Notebook.create!(name: "test")
+
+    patch notebook_path(notebook), params: { notebook: { remote: "https://github.com/you/notes.git" } }
+    assert_redirected_to settings_path(notebook)
+    assert_nil notebook.reload.remote
+
+    follow_redirect!
+    assert_select ".flash.flash-error", /SSH address/
+  end
+
   test "the colour form saves the colour and says so" do
     if Arquivo.static?
       return

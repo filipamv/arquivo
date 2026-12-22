@@ -105,9 +105,7 @@ class NotebooksController < ApplicationController
 
       redirect_to settings_path(@notebook), notice: "Settings saved."
     else
-      # TODO: flash, render the page, whatever. for now we swallow errors cos
-      # i don't have time to wrap this up.
-      redirect_to settings_path(@notebook)
+      redirect_to settings_path(@notebook), alert: @notebook.errors.full_messages.to_sentence
     end
   end
 
