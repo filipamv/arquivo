@@ -58,9 +58,9 @@ else
 
 fi
 
-export ARQUIVO_USER=phillmv
-export ARQUIVO_GIT_EMAIL=phillmv@okayfail.com
-export ARQUIVO_GIT_NAME="Phill MV"
+export ARQUIVO_USER=filipamv
+export ARQUIVO_GIT_EMAIL=filipamv@okayfail.com
+export ARQUIVO_GIT_NAME="Filipa MV"
 export RAILS_BIND=tcp://0.0.0.0:3001
 export RAILS_ENV=development
 
@@ -77,4 +77,4 @@ docker run -it -p "$ARQUIVO_PORT":3001 \
   -v "$MAWL_INPUT_PATH":/mawl-input \
   -v "$MAWL_OUTPUT_PATH":/output \
   -v "$PROJECT_FOLDER":/arquivo \
-  ghcr.io/phillmv/arquivo-development:latest ${DOCKER_COMMAND}
+  ghcr.io/filipamv/arquivo-development:latest ${DOCKER_COMMAND}
