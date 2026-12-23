@@ -1,0 +1,130 @@
+# Builds and pushes Arquivo's images for one platform, on a runner of that
+# platform, so no build runs under emulation. Called once per platform by
+# publish_container.yaml, which then joins the per-platform images into
+# multi-platform tags.
+#
+# Images are pushed by digest only, without tags, and each digest is attested
+# here, in the job that built it. The digests go back to the caller as
+# workflow outputs rather than artifacts: other jobs in the run can upload
+# artifacts, but they can't change this job's outputs.
+name: Build images for one platform
+
+on:
+  workflow_call:
+    inputs:
+      platform:
+        description: "Platform to build, e.g. linux/arm64"
+        required: true
+        type: string
+      runner:
+        description: "Runner label for that platform"
+        required: true
+        type: string
+    outputs:
+      final-digest:
+        description: "Digest of the pushed final image"
+        value: ${{ jobs.build.outputs.final-digest }}
+      development-digest:
+        description: "Digest of the pushed development image"
+        value: ${{ jobs.build.outputs.development-digest }}
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
+jobs:
+  build:
+    runs-on: ${{ inputs.runner }}
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    outputs:
+      final-digest: ${{ steps.final.outputs.digest }}
+      development-digest: ${{ steps.development.outputs.digest }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # Cache scopes are per platform and target: one scope holds one build's
+      # cache, so sharing a scope would make builds overwrite each other.
+      - name: Name the platform
+        id: platform
+        env:
+          PLATFORM: ${{ inputs.platform }}
+        run: echo "arch=${PLATFORM#linux/}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to the Container registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract labels for the development image
+        id: meta-development
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-development
+
+      - name: Build and push the development image
+        id: development
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          platforms: ${{ inputs.platform }}
+          target: development
+          labels: ${{ steps.meta-development.outputs.labels }}
+          outputs: type=image,name=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-development,push-by-digest=true,name-canonical=true,push=true
+          cache-from: type=gha,scope=${{ steps.platform.outputs.arch }}-development
+          cache-to: type=gha,mode=max,scope=${{ steps.platform.outputs.arch }}-development
+
+      - name: Attest the development image
+        uses: actions/attest@v4
+        with:
+          subject-name: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-development
+          subject-digest: ${{ steps.development.outputs.digest }}
+          push-to-registry: true
+
+      - name: Build test image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          platforms: ${{ inputs.platform }}
+          push: false
+          load: true
+          target: test
+          cache-from: type=gha,scope=${{ steps.platform.outputs.arch }}-test
+          cache-to: type=gha,mode=max,scope=${{ steps.platform.outputs.arch }}-test
+          tags: arquivo-test:latest
+
+      - name: Run the tests
+        run: docker run arquivo-test:latest
+
+      - name: Extract labels for the final image
+        id: meta-final
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+
+      - name: Build and push the final image
+        id: final
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          platforms: ${{ inputs.platform }}
+          labels: ${{ steps.meta-final.outputs.labels }}
+          outputs: type=image,name=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }},push-by-digest=true,name-canonical=true,push=true
+          cache-from: type=gha,scope=${{ steps.platform.outputs.arch }}-final
+          cache-to: type=gha,mode=max,scope=${{ steps.platform.outputs.arch }}-final
+
+      - name: Attest the final image
+        uses: actions/attest@v4
+        with:
+          subject-name: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          subject-digest: ${{ steps.final.outputs.digest }}
+          push-to-registry: true
