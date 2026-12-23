@@ -83,8 +83,12 @@ FROM install-node-modules as install-gems
 COPY Gemfile Gemfile.lock .
 COPY vendor ./vendor
 
+# sassc compiles libsass with -march=native by default, tuning it to the CPU
+# that runs the build. A cached layer built on a newer CPU then crashes with
+# "Illegal instruction" on an older one, so build for the generic baseline.
 RUN bundle config set app_config .bundle && \
     bundle config set path vendor && \
+    bundle config set build.sassc --disable-march-tune-native && \
     bundle install --local && \
     bundle clean
 
