@@ -13,7 +13,7 @@ class Notebook < ApplicationRecord
                    uniqueness: { case_sensitive: false },
                    format: { with: /\A[a-z0-9][a-z0-9_-]*\z/i }
 
-  after_create :initialize_git
+  after_create :initialize_git, :generate_identity
   attr_accessor :skip_local_sync
 
   def self.for(name)
@@ -42,6 +42,10 @@ class Notebook < ApplicationRecord
     SyncWithGit.new(self).setup_git_remote_and_key! unless Arquivo.static?
   end
 
+  def identity(arquivo_path = nil)
+    GitIdentity.new(self, arquivo_path)
+  end
+
   def to_s
     name
   end
@@ -66,9 +70,9 @@ class Notebook < ApplicationRecord
     end
   end
 
-  # TODO: TEST THAT WE DON'T EXPORT THIS OR BETTER YET MOVE THE KEYS TO A DIFFERENT TABLE
+  # The remote is this install's setting, not part of the notebook's files.
   def export_attributes
-    self.attributes.except("id", "remote", "private_key")
+    self.attributes.except("id", "remote")
   end
 
   def to_yaml
@@ -94,7 +98,7 @@ class Notebook < ApplicationRecord
   end
 
   def initialize_git
-    unless self.skip_local_sync || Rails.application.config.skip_local_sync || Arquivo.static?
+    if syncs_to_disk?
       SyncToDisk.new(self).write_notebook_file
       syncer = SyncWithGit.new(self)
       syncer.init!
@@ -115,5 +119,20 @@ class Notebook < ApplicationRecord
 
   def settings
     @settings ||= NotebookSettings.new(self)
+  end
+
+  private
+
+  def syncs_to_disk?
+    !(skip_local_sync || Rails.application.config.skip_local_sync || Arquivo.static?)
+  end
+
+  # Notebooks created before keys were generated here get theirs from the
+  # settings page instead.
+  def generate_identity
+    if syncs_to_disk?
+      identity.generate!
+      sync_git_settings!
+    end
   end
 end
