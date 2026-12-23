@@ -60,7 +60,10 @@ class GitIdentity
   # git runs core.sshCommand through a shell, so every path is escaped.
   # accept-new trusts a host's key the first time we see it and refuses a
   # changed key afterwards; known_hosts lives with our keys rather than in the
-  # user's ~/.ssh.
+  # user's ~/.ssh. Connecting to a remote can run inside a web request, so
+  # BatchMode makes ssh fail instead of prompting for a passphrase or
+  # password, and ConnectTimeout bounds how long an unresponsive host can
+  # hold the request.
   def ssh_command
     [
       Rails.application.config.x.ssh_binary.shellescape,
@@ -68,6 +71,8 @@ class GitIdentity
       "-o IdentitiesOnly=yes",
       "-o StrictHostKeyChecking=accept-new",
       "-o UserKnownHostsFile=#{known_hosts_path.shellescape}",
+      "-o BatchMode=yes",
+      "-o ConnectTimeout=10",
     ].join(" ")
   end
 end

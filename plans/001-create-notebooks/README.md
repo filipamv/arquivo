@@ -1,5 +1,9 @@
 # 001: Create notebooks and connect them to a git remote from the UI
 
+Decisions made after this plan was written are in [DECISIONS.md](DECISIONS.md);
+known problems and improvements not yet scheduled are in
+[FOLLOWUPS.md](FOLLOWUPS.md).
+
 ## Motivation
 
 Arquivo's promise is that your notes live in plain files, in a git repository
@@ -128,7 +132,11 @@ records its key; a later mismatch is refused.
 - When a fresh notebook adopts a remote whose `notebook.yaml` has a different
   name or colour, the local notebook's values win and the file is rewritten
   on the next sync. *Accepted with some hesitation; worth revisiting once the
-  flow is in use.*
+  flow is in use.* *As built, entry saves don't rewrite `notebook.yaml`; only
+  re-initialising the repository (saving a changed remote or key) or a full
+  export does, so the remote's file can stay as it was for a long time.
+  Entries are unaffected: adopting and pulling both file every entry under
+  the local notebook, whatever name its file records.*
 - `SyncWithGit#push!` and `#pull!` raise on failure instead of swallowing
   errors. `PushToGitJob` and `PullAllFromGit` catch and log, keeping their
   current behaviour. Connect needs the errors to report them.
@@ -202,14 +210,19 @@ command, and key handling is its own concern.
 - `#ssh_command` returns
   `<ssh> -i <key> -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=<known_hosts>`,
   with paths shell-escaped. `<ssh>` comes from configuration so tests can
-  substitute the fake.
+  substitute the fake. *As built, it also passes `-o BatchMode=yes -o
+  ConnectTimeout=10`, so that a passphrase prompt or an unresponsive host
+  fails instead of hanging the request.*
 
 ### `SyncWithGit` (existing; git primitives)
 
 - `#setup_git_remote_and_key!` writes the key and sets `core.sshCommand` even
   when no remote is set, so a key can be generated before a remote exists.
 - `#remote_refs` wraps `ls_remote("origin")`. The remote's default branch is
-  the branch whose SHA matches its `HEAD`.
+  the branch whose SHA matches its `HEAD`. *As built, it runs `git ls-remote
+  --symref origin`, which names the branch `HEAD` points at; matching
+  commits can't tell apart two branches at the same commit, so it is only
+  the fallback.*
 - `#shares_history_with_remote?(branch)` checks `merge-base`.
 - `#adopt_remote!(branch)`, under the sync lock: fetch, `checkout -B <branch>
   origin/<branch>`, reapply the merge-driver config, and import everything
@@ -217,11 +230,18 @@ command, and key handling is its own concern.
 - `#push!` and `#pull!` raise on failure.
 - `#clone!` is deleted.
 
+*As built, the new primitives run the git CLI in the notebook's repository
+rather than through the `git` gem (1.7.0): the gem's `ls_remote` runs outside
+any repository, so `core.sshCommand` wouldn't apply, and its errors mix the
+command line into git's output.*
+
 ### `ConnectToRemote` (new, `app/models/connect_to_remote.rb`)
 
 Decides what connecting means, given the state of both sides (see the table
 above). `#call` returns a result with an `outcome` and a human-readable
-`message`.
+`message`. *As built, two outcomes join the table's five: `:no_remote` when
+the notebook has no remote, and `:failed` when git fails after the remote
+was reached, for example a deploy key without write access.*
 
 ### `NotebooksController` and routes
 
@@ -289,7 +309,11 @@ mode, as existing tests do with `if Arquivo.static?`.
   the probe.*
 - Which `SyncFromDisk` entry point performs a full import for adopt. It must
   not fall back to importing arbitrary Markdown when `notebook.yaml` is
-  missing; adopt should refuse instead.
+  missing; adopt should refuse instead. *Resolved: adopt checks for
+  `origin/<branch>:notebook.yaml` before touching the local branch, then
+  calls `import_from_arquivo_folder` (which has no Markdown fallback,
+  unlike `import!`) with the local notebook passed in, so no second notebook
+  is created, and entries are imported without per-entry commits or pushes.*
 - `ssh-keygen -y` refuses key files that aren't mode `0600`. *Confirmed
   (OpenSSH 9.2); `GitIdentity` writes keys, including temporary copies,
   with mode `0600`.*

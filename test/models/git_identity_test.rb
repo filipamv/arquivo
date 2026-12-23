@@ -67,6 +67,10 @@ class GitIdentityTest < ActiveSupport::TestCase
       assert_includes resolved, ["userknownhostsfile", identity.known_hosts_path], errors
       assert_includes resolved, ["stricthostkeychecking", "accept-new"], errors
       assert_includes resolved, ["identitiesonly", "yes"], errors
+      # Connecting runs inside a web request: ssh must fail rather than wait
+      # for a passphrase, a password, or an unresponsive host.
+      assert_includes resolved, ["batchmode", "yes"], errors
+      assert_includes resolved, ["connecttimeout", "10"], errors
     end
   end
 end

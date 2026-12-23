@@ -75,6 +75,8 @@ Rails.application.routes.draw do
 
       get "/settings", to: "settings#index", as: :settings
       post "/settings/add_calendar", to: "settings#add_calendar", as: :add_calendar
+      post "/settings/generate_key", to: "notebooks#generate_key", as: :generate_notebook_key
+      post "/settings/connect", to: "notebooks#connect", as: :connect_notebook
 
       post "/", to: "entries#create", as: :create_entry
       get "/", to: redirect("/%{notebook}/timeline")

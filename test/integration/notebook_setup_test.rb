@@ -90,6 +90,40 @@ class NotebookSetupTest < ActionDispatch::IntegrationTest
     assert_select "h1", { text: "Hey, stranger!", count: 0 }
   end
 
+  test "a notebook without a key can generate one, and replacing it asks first" do
+    if Arquivo.static?
+      return
+    end
+
+    enable_local_sync do
+      # Notebooks created before keys were generated on creation have none.
+      notebook = Notebook.create!(name: "work", skip_local_sync: true)
+      notebook.skip_local_sync = false
+      notebook.initialize_git
+      identity = notebook.identity
+      generate_path = generate_notebook_key_path(owner: notebook.owner, notebook: notebook)
+
+      get settings_path(notebook)
+      assert_select "form[action=?] [type=submit]:not([data-confirm])", generate_path, text: "Generate key"
+
+      post generate_path
+      assert_redirected_to settings_path(notebook)
+
+      assert_match(/\Assh-ed25519 \S+ arquivo-work\z/, identity.public_key)
+      assert_equal identity.ssh_command, Git.open(notebook.to_folder_path).config("core.sshCommand")
+
+      follow_redirect!
+      assert_includes response.body, identity.public_key
+      # The current key may already be registered as a deploy key, so
+      # replacing it asks first.
+      assert_select "form[action=?] [type=submit][data-confirm]", generate_path, text: /Replace/
+
+      first_public_key = identity.public_key
+      post generate_path
+      refute_equal first_public_key, identity.public_key
+    end
+  end
+
   test "the settings page shows the key's public half and fingerprint, never the private key" do
     # no notebook settings in static mode
     if Arquivo.static?
@@ -112,19 +146,6 @@ class NotebookSetupTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "the settings page says when a notebook has no key yet" do
-    if Arquivo.static?
-      return
-    end
-
-    notebook = Notebook.create!(name: "test")
-
-    get settings_path(notebook)
-    assert_response :success
-
-    assert_includes response.body, "no SSH key yet"
-  end
-
   test "the settings form changes only the notebook's remote" do
     if Arquivo.static?
       return
@@ -140,6 +161,21 @@ class NotebookSetupTest < ActionDispatch::IntegrationTest
       assert_equal "test", notebook.name
       assert_equal "ssh://example.com/notes.git", notebook.remote
     end
+  end
+
+  test "the settings form refuses an HTTPS remote and says why" do
+    if Arquivo.static?
+      return
+    end
+
+    notebook = Notebook.create!(name: "test")
+
+    patch notebook_path(notebook), params: { notebook: { remote: "https://example.com/you/notes.git" } }
+    assert_redirected_to settings_path(notebook)
+    assert_nil notebook.reload.remote
+
+    follow_redirect!
+    assert_select ".flash.flash-error", /SSH address/
   end
 
   test "the colour form saves the colour and says so" do

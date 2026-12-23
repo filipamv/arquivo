@@ -105,10 +105,25 @@ class NotebooksController < ApplicationController
 
       redirect_to settings_path(@notebook), notice: "Settings saved."
     else
-      # TODO: flash, render the page, whatever. for now we swallow errors cos
-      # i don't have time to wrap this up.
-      redirect_to settings_path(@notebook)
+      redirect_to settings_path(@notebook), alert: @notebook.errors.full_messages.to_sentence
     end
+  end
+
+  # Notebooks get a key when they're created. This gives one to notebooks
+  # created before that, and replaces a key that may have leaked.
+  def generate_key
+    current_notebook.identity.generate!
+    current_notebook.sync_git_settings!
+    redirect_to settings_path(current_notebook),
+                notice: "Generated a new SSH key. Add its public key to your remote as a deploy key with write access."
+  end
+
+  # Runs inside the request: connecting takes seconds, and its outcome,
+  # including git's errors, goes straight back to whoever pressed the button.
+  def connect
+    result = ConnectNotebookWithRemote.connect!(current_notebook)
+    flash[result.success? ? :notice : :alert] = result.message
+    redirect_to settings_path(current_notebook)
   end
 
   def notebook_params

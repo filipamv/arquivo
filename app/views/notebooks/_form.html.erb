@@ -13,11 +13,11 @@
 
   <div class="form-group" style="position: relative;">
     <%# <%= form.text_field :name, placeholder: "Notebook name", class: "form-control input-block" %>
-    <%= form.text_field :remote, placeholder: "Git remote", class: "form-control input-block" %>
+    <%= form.text_field :remote, placeholder: "Git remote, e.g. git@github.com:you/notes.git", class: "form-control input-block" %>
   </div>
 
   <div class="form-actions">
-    <%= form.submit class: "btn btn-primary" %>
+    <%= form.submit "Save", class: "btn" %>
   </div>
 
 <% end %>
