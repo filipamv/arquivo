@@ -1,4 +1,4 @@
-Dir["/Users/phillmv/Dropbox/1pass/data/Notes\ \(The\ Archive\)/*"].each do |path|
+Dir["/Users/filipamv/Dropbox/1pass/data/Notes\ \(The\ Archive\)/*"].each do |path|
   filename = path.split("/").last
   date, *tags = filename.gsub(".txt", "").split
 
