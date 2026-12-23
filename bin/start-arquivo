@@ -33,9 +33,9 @@ else
   fi
 fi
 
-export ARQUIVO_USER=phillmv
-export ARQUIVO_GIT_EMAIL=phillmv@okayfail.com
-export ARQUIVO_GIT_NAME="Phill MV"
+export ARQUIVO_USER=filipamv
+export ARQUIVO_GIT_EMAIL=filipamv@okayfail.com
+export ARQUIVO_GIT_NAME="Filipa MV"
 # export SECRET_KEY_BASE=`openssl rand -hex 64`
 export RAILS_BIND=tcp://0.0.0.0:3001
 

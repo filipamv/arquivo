@@ -1,111 +1,120 @@
-# https://docs.github.com/en/packages/managing-github-packages-using-github-actions-workflows/publishing-and-installing-a-package-with-github-actions#upgrading-a-workflow-that-accesses-ghcrio
+# Publishes Arquivo's final and development images for linux/amd64 and
+# linux/arm64. Each platform builds natively on its own runner (see
+# build_platform_images.yaml); the merge job then joins the per-platform
+# images into multi-platform tags and attests the result.
 name: Create and publish a Docker image
 
-# Configures this workflow to run every time a change is pushed to the branch called `release`.
 on:
   push:
     branches: ['master']
   workflow_dispatch:
 
-# Defines two custom environment variables for the workflow. These are used for the Container registry domain, and a name for the Docker image that this workflow builds.
-env:
-  REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository }}
+permissions:
+  contents: read
 
-# There is a single job in this workflow. It's configured to run on the latest available version of Ubuntu.
 jobs:
-  build-and-push-image:
-    runs-on: ubuntu-latest
-    # Sets the permissions granted to the `GITHUB_TOKEN` for the actions in this job.
+  build-amd64:
+    uses: ./.github/workflows/build_platform_images.yaml
+    with:
+      platform: linux/amd64
+      runner: ubuntu-latest
     permissions:
-      id-token: write
-      contents: write
+      contents: read
       packages: write
+      id-token: write
       attestations: write
+
+  build-arm64:
+    uses: ./.github/workflows/build_platform_images.yaml
+    with:
+      platform: linux/arm64
+      runner: ubuntu-24.04-arm
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+
+  merge:
+    needs: [build-amd64, build-arm64]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    strategy:
+      matrix:
+        include:
+          - image: ghcr.io/${{ github.repository }}
+            amd64: ${{ needs.build-amd64.outputs.final-digest }}
+            arm64: ${{ needs.build-arm64.outputs.final-digest }}
+          - image: ghcr.io/${{ github.repository }}-development
+            amd64: ${{ needs.build-amd64.outputs.development-digest }}
+            arm64: ${{ needs.build-arm64.outputs.development-digest }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@v3
-        with:
-          platforms: arm64
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-      # Uses the `docker/login-action` action to log in to the Container registry registry using the account and password that will publish the packages. Once published, the packages are scoped to the account defined here.
       - name: Log in to the Container registry
         uses: docker/login-action@v3
         with:
-          registry: ${{ env.REGISTRY }}
+          registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      # This step uses [docker/metadata-action](https://github.com/docker/metadata-action#about) to extract tags and labels that will be applied to the specified image. The `id` "meta" allows the output of this step to be referenced in a subsequent step. The `images` value provides the base name for the tags and labels.
-      - name: Extract metadata (tags, labels) for Docker
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # Only join digests that our build workflow attested for this commit, so
+      # nothing else that ran in this workflow can slip an image into the tags.
+      - name: Verify the per-platform images
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE: ${{ matrix.image }}
+          AMD64: ${{ matrix.amd64 }}
+          ARM64: ${{ matrix.arm64 }}
+        run: |
+          for digest in "$AMD64" "$ARM64"; do
+            gh attestation verify "oci://$IMAGE@$digest" \
+              --repo "${{ github.repository }}" \
+              --signer-workflow "${{ github.repository }}/.github/workflows/build_platform_images.yaml" \
+              --source-digest "${{ github.sha }}" \
+              --deny-self-hosted-runners
+          done
+
+      # Branch tags and the commit's SHA tag always; `latest` only from master,
+      # so a manual run on another branch can't replace the published image.
+      - name: Extract tags
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          images: ${{ matrix.image }}
           flavor: |
-            latest=true
+            latest=${{ github.ref == 'refs/heads/master' }}
           tags: |
             type=ref,event=branch
             type=sha,format=long
-      - name: build image
-        uses: docker/build-push-action@v5
+
+      # Works on manifests in the registry; no image layers are downloaded.
+      - name: Create the multi-platform tags
+        env:
+          IMAGE: ${{ matrix.image }}
+          AMD64: ${{ matrix.amd64 }}
+          ARM64: ${{ matrix.arm64 }}
+        run: |
+          tags=()
+          while IFS= read -r tag; do tags+=(--tag "$tag"); done <<< "${{ steps.meta.outputs.tags }}"
+          docker buildx imagetools create "${tags[@]}" "$IMAGE@$AMD64" "$IMAGE@$ARM64"
+
+      - name: Look up the multi-platform digest
+        id: index
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          digest=$(docker buildx imagetools inspect "$IMAGE:sha-${{ github.sha }}" --format '{{json .Manifest}}' | jq -r .digest)
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
+      - name: Attest the multi-platform image
+        uses: actions/attest@v4
         with:
-          context: .
-          push: false
-          load: true
-          target: test
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-          tags: arquivo-test:latest
-      - name: run the test
-        run: docker run arquivo-test:latest
-      # This step uses the `docker/build-push-action` action to build the image, based on your repository's `Dockerfile`. If the build succeeds, it pushes the image to GitHub Packages.
-      # It uses the `context` parameter to define the build's context as the set of files located in the specified path. For more information, see "[Usage](https://github.com/docker/build-push-action#usage)" in the README of the `docker/build-push-action` repository.
-      # It uses the `tags` and `labels` parameters to tag and label the image with the output from the "meta" step.
-      - name: Build and push Docker image
-        id: build-push-latest
-        uses: docker/build-push-action@v5
-        with:
-          context: .
-          push: true
-          platforms: linux/amd64,linux/arm64
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          annotations: ${{ steps.meta.outputs.annotations }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-      - name: Attest image
-        uses: actions/attest-build-provenance@v1
-        with:
-          subject-name: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
-          subject-digest: ${{ steps.build-push-latest.outputs.digest }}
-      - name: Extract metadata (tags, labels) for dev image
-        id: meta2
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-development
-          flavor: |
-            latest=true
-          tags: |
-            type=ref,event=branch
-            type=sha,format=long
-      - name: Build and push dev image
-        id: build-push-development
-        uses: docker/build-push-action@v5
-        with:
-          context: .
-          push: true
-          target: development
-          platforms: linux/amd64,linux/arm64
-          tags: ${{ steps.meta2.outputs.tags }}
-          labels: ${{ steps.meta2.outputs.labels }}
-          annotations: ${{ steps.meta2.outputs.annotations }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-      - name: Attest dev image
-        uses: actions/attest-build-provenance@v1
-        with:
-          subject-name: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-development
-          subject-digest: ${{ steps.build-push-development.outputs.digest }}
+          subject-name: ${{ matrix.image }}
+          subject-digest: ${{ steps.index.outputs.digest }}
+          push-to-registry: true

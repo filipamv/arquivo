@@ -3,7 +3,7 @@ class User
 
   # If you are reading this, substitute this default value with your own handle.
   def self.name
-    "phillmv"
+    "filipamv"
   end
 
   def self.tz

@@ -28,9 +28,9 @@ class AdHocMarkdownImporter
 
     notebook = Notebook.find_by(name: notebook_name)
     if notebook.nil?
-      notebook = Notebook.create(name: notebook_name,
-                                 import_path: notebook_path,
-                                 skip_local_sync: true)
+      notebook = Notebook.create!(name: notebook_name,
+                                  import_path: notebook_path,
+                                  skip_local_sync: true)
     else
       notebook.update(import_path: notebook_path)
     end

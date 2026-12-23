@@ -46,17 +46,36 @@ Arquivo currently supports the following features:
 
 
 ## Installation
+### Local development
+
+With Docker running (for example, through Colima):
+
+```bash
+docker pull ghcr.io/filipamv/arquivo-development:latest
+./bin/start-server
+```
+
+Open http://localhost:3000. Development data lives in `tmp/dev-data/`, separate
+from your notebook installation.
+
+For a Rails console:
+
+```bash
+./bin/console
+```
+
 ### Mea culpa
 
 Unfortunately, I've had no time to make anything easy to use. New users will have to drop into the Rails console and create a new Notebook, and then via the web interface add an ssh key for git syncing to work.
 
 In the meantime, however, _advanced users_ are encouraged to poke thru the Dockerfile; development & deployment is intended to happen thru the corresponding container image.
 
-### Getting started
+### Notebook installation
 
 Step 1: [Authenticate with the GitHub Container Registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry#authenticating-with-a-personal-access-token-classic).
 
-Step 2: The following incantation should be sufficient to get a working dev environment off the ground:
+Step 2: The following starts a notebook instance using your Documents directory.
+For isolated development, use `bin/start-server` as described above.
 
 ```bash
 # set up a local copy in, for example, ~/code/arquivo

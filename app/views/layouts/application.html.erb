@@ -20,6 +20,9 @@
   </head>
   <body>
     <div class="container-xl clearfix pt-1">
+      <% flash.each do |type, message| %>
+        <div class="flash mb-3 <%= "flash-error" if type == "alert" %>"><%= message %></div>
+      <% end %>
       <%= yield %>
     </div>
   </body>

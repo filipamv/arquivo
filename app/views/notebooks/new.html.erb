@@ -1,0 +1,43 @@
+<div class="sidebar-container">
+  <div class="mb-3">
+    <h1 class="arquivo"><a href="/">Arquivo</a></u></h1>
+  </div>
+</div>
+<div class="content-container">
+  <% if Notebook.any? %>
+    <div class="pagehead">
+      <h1>New notebook</h1>
+    </div>
+  <% else %>
+    <div class="pagehead pt-2 mb-2">
+      <h1>Hey, stranger!</h1>
+    </div>
+
+    <p>I can't find any notebooks, so I don't think I've had the pleasure to make your acquaintance yet.</p>
+
+    <p>Let's start by creating your first notebook.</p>
+  <% end %>
+
+  <%= form_with(model: @notebook, url: notebooks_path, local: true) do |form| %>
+    <% if @notebook.errors.any? %>
+      <div id="error_explanation" class="flash flash-error mb-3">
+        <ul>
+          <% @notebook.errors.full_messages.each do |message| %>
+            <li><%= message %></li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+
+    <dl class="form-group">
+      <dt><%= form.label :name %></dt>
+      <dd>
+        <%= form.text_field :name, placeholder: "journal", autofocus: true, class: "form-control" %>
+      </dd>
+    </dl>
+
+    <div class="form-actions">
+      <%= form.submit "Create notebook", class: "btn btn-primary" %>
+    </div>
+  <% end %>
+</div>

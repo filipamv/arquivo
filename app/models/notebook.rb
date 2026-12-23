@@ -8,7 +8,19 @@ class Notebook < ApplicationRecord
 
   has_many :sync_states, dependent: :delete_all
 
-  after_create :initialize_git
+  # macOS and Windows folders are case-insensitive: "Work" and "work" would share one repository.
+  validates :name, presence: true,
+                   uniqueness: { case_sensitive: false },
+                   format: { with: /\A[a-z0-9][a-z0-9_-]*\z/i }
+
+  # Arquivo reaches remotes with the notebook's SSH key (see GitIdentity) and
+  # has no way to sign in over HTTP(S): git would ask for a username and
+  # password that nobody is there to type. Only checked when the remote
+  # changes, so notebooks saved with one before this check still save.
+  HTTP_REMOTE = %r{\Ahttps?://}i
+  validate :remote_is_not_http, if: :will_save_change_to_remote?
+
+  after_create :initialize_git, :generate_identity
   attr_accessor :skip_local_sync
 
   def self.for(name)
@@ -19,22 +31,31 @@ class Notebook < ApplicationRecord
     "journal"
   end
 
-  # not actually tested or used often
-  def self.create_from_remote(name, remote)
-    notebook = self.create(name: name, skip_local_sync: true)
-    SyncWithGit.new(notebook).clone(remote)
-  end
-
+  # PushToGitJob and PullAllFromGit call these in the background, where no one
+  # can be told about a failure, so they log it instead of raising; that also
+  # keeps one failing notebook from stopping the job for the others.
   def push_to_git!
     SyncWithGit.new(self).push! unless Arquivo.static?
+  rescue SyncWithGit::Error => e
+    Arquivo.logger.error "Pushing the #{name} notebook failed: #{e.message}"
   end
 
   def pull_from_git!
     SyncWithGit.new(self).pull! unless Arquivo.static?
+  rescue SyncWithGit::Error => e
+    Arquivo.logger.error "Pulling the #{name} notebook failed: #{e.message}"
   end
 
   def sync_git_settings!
     SyncWithGit.new(self).setup_git_remote_and_key! unless Arquivo.static?
+  end
+
+  def identity(arquivo_path = nil)
+    GitIdentity.new(self, arquivo_path)
+  end
+
+  def http_remote?
+    remote.to_s.match?(HTTP_REMOTE)
   end
 
   def to_s
@@ -61,9 +82,9 @@ class Notebook < ApplicationRecord
     end
   end
 
-  # TODO: TEST THAT WE DON'T EXPORT THIS OR BETTER YET MOVE THE KEYS TO A DIFFERENT TABLE
+  # The remote is this install's setting, not part of the notebook's files.
   def export_attributes
-    self.attributes.except("id", "remote", "private_key")
+    self.attributes.except("id", "remote")
   end
 
   def to_yaml
@@ -89,7 +110,7 @@ class Notebook < ApplicationRecord
   end
 
   def initialize_git
-    unless self.skip_local_sync || Rails.application.config.skip_local_sync || Arquivo.static?
+    if syncs_to_disk?
       SyncToDisk.new(self).write_notebook_file
       syncer = SyncWithGit.new(self)
       syncer.init!
@@ -110,5 +131,28 @@ class Notebook < ApplicationRecord
 
   def settings
     @settings ||= NotebookSettings.new(self)
+  end
+
+  private
+
+  def remote_is_not_http
+    if http_remote?
+      errors.add(:remote, :http_remote,
+                 message: "must be an SSH address, such as git@github.com:you/notes.git. " \
+                          "Arquivo connects with the notebook's SSH key and can't sign in over HTTPS")
+    end
+  end
+
+  def syncs_to_disk?
+    !(skip_local_sync || Rails.application.config.skip_local_sync || Arquivo.static?)
+  end
+
+  # Notebooks created before keys were generated here get theirs from the
+  # settings page instead.
+  def generate_identity
+    if syncs_to_disk?
+      identity.generate!
+      sync_git_settings!
+    end
   end
 end

@@ -2,18 +2,21 @@ class NotebooksController < ApplicationController
   skip_before_action :current_notebook, :current_nwo, :check_imports, :resync_with_remotes, only: [:new, :create, :update]
 
   def new
-    render :setup
+    @notebook = Notebook.new
   end
 
-  # TODO: worry about notebook lifecycle
-  # def create
-  #   @notebook = Notebook.create(notebook_params)
-  #   if @notebook.valid?
-  #     redirect_to timeline_path(@notebook)
-  #   else
-  #     render :new
-  #   end
-  # end
+  def create
+    # Here rather than in Notebook: importers must refuse a name they can't
+    # use, not rename a notebook whose entries refer to it by name.
+    name = params.require(:notebook).permit(:name)[:name].to_s.parameterize
+    @notebook = Notebook.create(name: name)
+
+    if @notebook.persisted?
+      redirect_to settings_path(@notebook), notice: "Created the #{@notebook} notebook."
+    else
+      render :new, status: :unprocessable_entity
+    end
+  end
 
   def tags
 
@@ -74,6 +77,10 @@ class NotebooksController < ApplicationController
 
 
   def update
+    # The git settings form posts to /notebooks/:id. The colour form posts to
+    # /:owner/:notebook/update, where params[:notebook] is the notebook's name.
+    @notebook = current_user.notebooks.find_by!(name: params[:id] || params[:notebook])
+
     if params[:colours]
       colour = nil;
       case params[:colours]
@@ -86,28 +93,43 @@ class NotebooksController < ApplicationController
       end
 
       if colour
-        current_notebook.colour = colour
-        current_notebook.save!
+        @notebook.colour = colour
       end
     end
 
-    @notebook = current_user.notebooks.find_by(name: params[:id])
-
     if @notebook.update(notebook_params)
-      if @notebook.saved_changes.values_at("remote", "private_key").compact.any?
+      if @notebook.saved_change_to_remote?
         @notebook.initialize_git
         @notebook.sync_git_settings!
       end
 
-      redirect_to settings_path(@notebook)
+      redirect_to settings_path(@notebook), notice: "Settings saved."
     else
-      # TODO: flash, render the page, whatever. for now we swallow errors cos
-      # i don't have time to wrap this up.
-      redirect_to settings_path(@notebook)
+      redirect_to settings_path(@notebook), alert: @notebook.errors.full_messages.to_sentence
     end
   end
 
+  # Notebooks get a key when they're created. This gives one to notebooks
+  # created before that, and replaces a key that may have leaked.
+  def generate_key
+    current_notebook.identity.generate!
+    current_notebook.sync_git_settings!
+    redirect_to settings_path(current_notebook),
+                notice: "Generated a new SSH key. Add its public key to your remote as a deploy key with write access."
+  end
+
+  # Runs inside the request: connecting takes seconds, and its outcome,
+  # including git's errors, goes straight back to whoever pressed the button.
+  def connect
+    result = ConnectNotebookWithRemote.connect!(current_notebook)
+    flash[result.success? ? :notice : :alert] = result.message
+    redirect_to settings_path(current_notebook)
+  end
+
   def notebook_params
-    params.require(:notebook).permit(:name, :remote, :private_key)
+    # The colour form sends no notebook attributes (see update).
+    return {} unless params[:notebook].is_a?(ActionController::Parameters)
+
+    params.require(:notebook).permit(:remote)
   end
 end
