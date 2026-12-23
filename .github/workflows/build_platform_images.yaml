@@ -65,6 +65,31 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Extract labels for the development image
+        id: meta-development
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-development
+
+      - name: Build and push the development image
+        id: development
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          platforms: ${{ inputs.platform }}
+          target: development
+          labels: ${{ steps.meta-development.outputs.labels }}
+          outputs: type=image,name=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-development,push-by-digest=true,name-canonical=true,push=true
+          cache-from: type=gha,scope=${{ steps.platform.outputs.arch }}-development
+          cache-to: type=gha,mode=max,scope=${{ steps.platform.outputs.arch }}-development
+
+      - name: Attest the development image
+        uses: actions/attest@v4
+        with:
+          subject-name: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-development
+          subject-digest: ${{ steps.development.outputs.digest }}
+          push-to-registry: true
+
       - name: Build test image
         uses: docker/build-push-action@v5
         with:
@@ -102,29 +127,4 @@ jobs:
         with:
           subject-name: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
           subject-digest: ${{ steps.final.outputs.digest }}
-          push-to-registry: true
-
-      - name: Extract labels for the development image
-        id: meta-development
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-development
-
-      - name: Build and push the development image
-        id: development
-        uses: docker/build-push-action@v5
-        with:
-          context: .
-          platforms: ${{ inputs.platform }}
-          target: development
-          labels: ${{ steps.meta-development.outputs.labels }}
-          outputs: type=image,name=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-development,push-by-digest=true,name-canonical=true,push=true
-          cache-from: type=gha,scope=${{ steps.platform.outputs.arch }}-development
-          cache-to: type=gha,mode=max,scope=${{ steps.platform.outputs.arch }}-development
-
-      - name: Attest the development image
-        uses: actions/attest@v4
-        with:
-          subject-name: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-development
-          subject-digest: ${{ steps.development.outputs.digest }}
           push-to-registry: true
