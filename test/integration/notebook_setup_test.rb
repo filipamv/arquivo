@@ -1,6 +1,95 @@
 require 'test_helper'
 
 class NotebookSetupTest < ActionDispatch::IntegrationTest
+  test "a fresh install leads to a form that creates a notebook and its repository" do
+    # notebooks can't be created in static mode
+    if Arquivo.static?
+      return
+    end
+
+    enable_local_sync do
+      get "/"
+      follow_redirect! while response.redirect?
+      assert_response :success
+      assert_select "h1", "Hey, stranger!"
+      assert_select "form[action=?] input[name=?]", notebooks_path, "notebook[name]"
+
+      post notebooks_path, params: { notebook: { name: "work" } }
+
+      notebook = Notebook.find_by(name: "work")
+      assert notebook
+      assert_redirected_to settings_path(notebook)
+      assert File.directory?(File.join(notebook.to_folder_path, ".git"))
+
+      follow_redirect!
+      assert_select ".flash", /work/
+    end
+  end
+
+  test "the create form turns a name into a safe address inside the notebooks folder" do
+    if Arquivo.static?
+      return
+    end
+
+    enable_local_sync do
+      {
+        "My Notes!" => "my-notes",
+        "../evil" => "evil",
+        "has.dot" => "has-dot",
+      }.each do |submitted, name|
+        post notebooks_path, params: { notebook: { name: submitted } }
+
+        notebook = Notebook.find_by(name: name)
+        assert notebook, "#{submitted.inspect} should create a notebook called #{name.inspect}"
+        assert_redirected_to settings_path(notebook)
+      end
+
+      arquivo_path = Setting.get(:arquivo, :arquivo_path)
+      assert_equal ["evil", "has-dot", "my-notes"], Dir.children(File.join(arquivo_path, "notebooks")).sort
+      refute File.exist?(File.join(arquivo_path, "evil"))
+    end
+  end
+
+  test "names that are still invalid or taken are refused without touching the data folder" do
+    if Arquivo.static?
+      return
+    end
+
+    enable_local_sync do |tmpdir|
+      Notebook.create!(name: "work")
+      files_before = Dir.glob("**/*", File::FNM_DOTMATCH, base: tmpdir).sort
+
+      {
+        "_" => "is invalid",
+        "" => "can't be blank",
+        "!!!" => "can't be blank",
+        "work" => "has already been taken",
+        "Work" => "has already been taken",
+      }.each do |name, message|
+        assert_no_difference "Notebook.count", "#{name.inspect} should not create a notebook" do
+          post notebooks_path, params: { notebook: { name: name } }
+        end
+        assert_response :unprocessable_entity
+        assert_select "form[action=?] input[name=?]", notebooks_path, "notebook[name]"
+        assert_select "#error_explanation", /Name #{Regexp.escape(message)}/
+        assert_equal files_before, Dir.glob("**/*", File::FNM_DOTMATCH, base: tmpdir).sort
+      end
+    end
+  end
+
+  test "with notebooks, the create form isn't a welcome page" do
+    if Arquivo.static?
+      return
+    end
+
+    Notebook.create!(name: "work")
+
+    get new_notebook_path
+    assert_response :success
+    assert_select "h1", "New notebook"
+    assert_select "h1", { text: "Hey, stranger!", count: 0 }
+  end
+
   test "the settings page shows the key's public half and fingerprint, never the private key" do
     # no notebook settings in static mode
     if Arquivo.static?

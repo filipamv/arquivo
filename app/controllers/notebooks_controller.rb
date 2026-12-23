@@ -2,18 +2,21 @@ class NotebooksController < ApplicationController
   skip_before_action :current_notebook, :current_nwo, :check_imports, :resync_with_remotes, only: [:new, :create, :update]
 
   def new
-    render :setup
+    @notebook = Notebook.new
   end
 
-  # TODO: worry about notebook lifecycle
-  # def create
-  #   @notebook = Notebook.create(notebook_params)
-  #   if @notebook.valid?
-  #     redirect_to timeline_path(@notebook)
-  #   else
-  #     render :new
-  #   end
-  # end
+  def create
+    # Here rather than in Notebook: importers must refuse a name they can't
+    # use, not rename a notebook whose entries refer to it by name.
+    name = params.require(:notebook).permit(:name)[:name].to_s.parameterize
+    @notebook = Notebook.create(name: name)
+
+    if @notebook.persisted?
+      redirect_to settings_path(@notebook), notice: "Created the #{@notebook} notebook."
+    else
+      render :new, status: :unprocessable_entity
+    end
+  end
 
   def tags
 
