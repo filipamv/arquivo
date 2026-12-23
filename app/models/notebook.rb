@@ -8,6 +8,11 @@ class Notebook < ApplicationRecord
 
   has_many :sync_states, dependent: :delete_all
 
+  # macOS and Windows folders are case-insensitive: "Work" and "work" would share one repository.
+  validates :name, presence: true,
+                   uniqueness: { case_sensitive: false },
+                   format: { with: /\A[a-z0-9][a-z0-9_-]*\z/i }
+
   after_create :initialize_git
   attr_accessor :skip_local_sync
 
