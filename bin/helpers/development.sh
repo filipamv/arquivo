@@ -25,12 +25,6 @@ prepare_development_container() {
     exit 1
   fi
 
-  DEVELOPMENT_USER="${USER:-}"
-  if [ -z "$DEVELOPMENT_USER" ]; then
-    echo "USER must be set before starting a development container." >&2
-    exit 1
-  fi
-
   if ! command -v docker > /dev/null; then
     echo "Docker CLI is missing. Install Docker before starting a development container." >&2
     exit 1
@@ -59,7 +53,6 @@ prepare_development_container() {
     --env ARQUIVO_PATH=/data
     --env DATABASE_URL=sqlite3:///data/database.sqlite3
     --env ARQUIVO_STORAGE_PATH=/data/storage
-    --env "ARQUIVO_USER=$DEVELOPMENT_USER"
     --env "ARQUIVO_GIT_NAME=$GIT_NAME"
     --env "ARQUIVO_GIT_EMAIL=$GIT_EMAIL"
     --mount "type=bind,source=$DEVELOPMENT_PROJECT_FOLDER,target=/arquivo"

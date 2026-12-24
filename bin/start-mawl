@@ -58,7 +58,6 @@ else
 
 fi
 
-export ARQUIVO_USER=filipamv
 export ARQUIVO_GIT_EMAIL=filipamv@okayfail.com
 export ARQUIVO_GIT_NAME="Filipa MV"
 export RAILS_BIND=tcp://0.0.0.0:3001
@@ -67,7 +66,6 @@ export RAILS_ENV=development
 echo "Running mawl while mounting local filesystem..."
 
 docker run -it -p "$ARQUIVO_PORT":3001 \
-  -e ARQUIVO_USER \
   -e ARQUIVO_GIT_EMAIL \
   -e ARQUIVO_GIT_NAME \
   -e RAILS_ENV \
