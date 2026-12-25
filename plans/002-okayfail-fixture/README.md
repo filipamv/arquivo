@@ -1,6 +1,6 @@
 # 002: A snapshot test built from okayfail.com
 
-Status: draft.
+Status: implemented on `filipamv/okayfail-fixture/snapshot`, in review.
 
 ## Motivation
 
@@ -58,11 +58,18 @@ the repository used to be public):
   azulejos essay.
 - `garden.md.erb`, `garden/index.md.erb`, and the newest garden post,
   `garden/everyone-transitions.md` (`occurred_at: 2025-01-03`).
+- `about.md.erb`, linked from every page's header, and
+  `2024/planted-garden.md`, linked from the garden index. Without them, those
+  links point outside the subset (see below), and every page would differ
+  from the real site.
 - Every file those pages reference from `img/` and `assets/`, copied as-is
-  (the spreadsheets and PDFs are 68–504 KB). Get the exact list by building
-  the subset once and keeping what wget fetched. A missing file changes the
-  output: wget's `--convert-links` rewrites links to files it couldn't fetch
-  as absolute `http://localhost:3000/…` URLs.
+  (the spreadsheets and PDFs are 68–504 KB). The list comes from the links in
+  those pages in okayfail.com's built output, not from what wget fetches:
+  wget also crawls `/hidden_entries`, which lists every imported file, so it
+  fetches everything in the input whether or not a page links it.
+- A page or file missing from the subset changes the output: wget's
+  `--convert-links` rewrites links to anything it couldn't fetch as absolute
+  `http://localhost:3000/…` URLs.
 - Images in `img/azulejos/` (70 files, 130 MB) and `img/azulejos/thumb/`
   (68 files): every one is a copy of
   `img/azulejos/thumb/azulejo-dovercourt-IMG_9103.jpg` (73 KB) under its own
@@ -76,10 +83,10 @@ the repository used to be public):
 
 ## Rebuilding and checking
 
-One script, `bin/check-static-fixture` (name to taste), builds and compares.
+One script, `bin/check-static-fixture`, builds and compares.
 It mirrors okayfail.com's `script/build.sh`:
 
-1. Empty its data folder (e.g. `tmp/static-fixture-data`) and the snapshot
+1. Empty its data folder (`tmp/static-fixture-data`) and the snapshot
    folder, `test/fixtures/static_output/okayfail_subset/`.
 2. `DATA_FOLDER=… bin/start-static build test/fixtures/static_sites/okayfail_subset test/fixtures/static_output/okayfail_subset`
 3. Compare the snapshot folder with the last commit (tracked changes and new
@@ -99,27 +106,34 @@ not observed).
 
 For CI to run it:
 
-- `bin/helpers/development.sh` always passes `--tty`, which fails without a
-  terminal; pass it only when stdin is a terminal.
+- `bin/helpers/development.sh` passes `--interactive --tty` only when stdin
+  is a terminal; docker refuses `--tty` without one.
 - It requires a git name and email in the checkout's config; CI sets them.
 - It uses the published development image unless `ARQUIVO_DEV_IMAGE` names
-  another; CI should build the image from the PR's Dockerfile, as the test job
-  does today.
+  another; CI builds the `development` stage from the PR's Dockerfile.
 
 ## Acceptance
 
-- Fidelity: each essay page in the snapshot is byte-identical to the same
-  page in okayfail.com's committed `output/`. (Pages that list posts, such as
-  the garden index, archive and tags, differ because the subset has fewer
-  posts.) The only `localhost:3000` links in the snapshot are ones the real
-  output also has.
+- Fidelity: the article pages are byte-identical to the same pages in
+  okayfail.com's committed `output/`: the rent control and azulejos essays,
+  the 67 azulejo pages, and the garden post (70 pages). Other pages differ by
+  design: listings (index, archive, tags, garden, feeds) have fewer posts, and
+  pages that link outside the subset (about, planted-garden) get
+  `localhost:3000` links. Filipa decides on those after looking at the built
+  site.
 - Two builds in a row produce no diff (the only cache key,
   `application.css?cache=…`, is bumped by hand in the templates).
-- Breaking a feature shows up in the check: e.g. revert the `.html` archive
-  link (2831c152) and the archive pages differ.
+- Breaking a feature shows up in the check: disabling ERB rendering in
+  `EntryRenderer` makes it exit 1, naming `about.html`, `garden.html` and
+  `garden/index.html`. (Reverting the `.html` archive link, 2831c152, does
+  not change the output: the page carrying that link is deleted after the
+  crawl, and wget saves `/archive` as `archive.html` either way.
+  `test/integration/static_site_import_export_test.rb` checks that link on
+  the hidden entries page instead.)
 - The three failing static tests are updated or retired where the snapshot
   supersedes them, so CI on `cleanup-live-reload` is green.
-- Build time is noted in the PR (the SCSS compile is the likely cost).
+- Build time: 54 s locally (M-series Mac, Colima), including the container
+  start and the import.
 
 ## Note for later: the snapshot encodes wget's choices
 
