@@ -210,6 +210,8 @@ class StaticSiteImportExportTest < ActionDispatch::IntegrationTest
     end
 
     notebook = load_and_assert_notebook("simple_site_with_stylesheets")
+    assert_equal 5, notebook.entries.notes.count
+    assert_equal 1, notebook.entries.manifests.count
 
     # The other files in stylesheets/ are imported like any other file.
     notebook.entries.documents.find_by!(identifier: "stylesheets/normalize.css")
@@ -237,6 +239,8 @@ class StaticSiteImportExportTest < ActionDispatch::IntegrationTest
     end
 
     notebook = load_and_assert_notebook("simple_site_with_stylesheets_and_config")
+    assert_equal 5, notebook.entries.notes.count
+    assert_equal 1, notebook.entries.manifests.count
 
     assert_equal "example.okayfail.com", notebook.settings.get(:host)
     assert_equal "Phillip Mendonça-Vieira", notebook.settings.get(:author_name)
