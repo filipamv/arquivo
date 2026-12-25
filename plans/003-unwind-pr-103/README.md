@@ -1,6 +1,6 @@
 # 003: Unwind PR #103
 
-Status: in progress on `filipamv/unwind-pr-103/changes`; every change below has a decision.
+Status: implemented on `filipamv/unwind-pr-103/changes`, awaiting review.
 
 ## Motivation
 
@@ -45,8 +45,8 @@ preview).
 Work: compile once in `AdHocMarkdownImporter`; the controller serves
 `@entry.body`; remove `Entry#render_stylesheet!`, and the never-called
 `EntryImporter#render_stylesheet` and `EntryImporter#build_file_path`.
-Expected: no snapshot change, because the first request after an import
-already serves the CSS compiled at import (inferred).
+The snapshot didn't change: the first request after an import already
+served the CSS compiled at import.
 
 ### ERB templates: adopt
 
@@ -116,12 +116,16 @@ Work:
   duplicate `db:prepare` (the entrypoint already runs one; together they cost
   ~3 s of the snapshot check's 54 s), `mawl-generate`'s `-e production`
   (ignored: the container's `RAILS_ENV=development` wins), and its step that
-  killed a previous server.
+  killed whatever process the checkout's `tmp/pids/server.pid` named. That
+  file is shared by every container that mounts the checkout, and container
+  PIDs repeat between runs, so it could name an unrelated process; the
+  build's server now keeps its pid file inside the container
+  (`PIDFILE=/tmp/server.pid`).
 - Rename the input mount from `/mawl-input` to `/static-input`, and
   `MAWL_INPUT_PATH`/`MAWL_OUTPUT_PATH` to `STATIC_INPUT_PATH`/`STATIC_OUTPUT_PATH`
   (the output mount stays `/output`). The static notebook takes the mount
-  folder's name, so it becomes `static-input`; the snapshot shows whether
-  that name reaches any page.
+  folder's name, so it becomes `static-input`; the snapshot didn't change,
+  so the name doesn't reach any page.
 
 Known, unchanged: `rails server -d` can return before the server accepts
 connections, so the crawl could start early.
