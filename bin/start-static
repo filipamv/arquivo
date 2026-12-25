@@ -16,7 +16,12 @@ if [ "$#" -lt 2 ] || [ "$#" -gt 3 ]; then
 fi
 
 case "$1" in
-  build) COMMAND=(/arquivo/bin/mawl-import-and-generate) ;;
+  # The server's pid file stays inside the container: in the shared checkout's
+  # tmp/pids a file left by an earlier run could name an unrelated process.
+  build) COMMAND=(bash -c 'set -e
+    ./bin/rails static:import
+    PIDFILE=/tmp/server.pid ./bin/rails server -d
+    ./bin/rails static:generate') ;;
   server) COMMAND=(./bin/rails server) ;;
   console) COMMAND=(bash) ;;
   *) usage ;;
@@ -38,7 +43,7 @@ prepare_development_container
 
 exec docker run "${DEVELOPMENT_DOCKER_ARGS[@]}" \
   --env STATIC_PLS=1 \
-  --mount "type=bind,source=$INPUT_FOLDER,target=/mawl-input" \
+  --mount "type=bind,source=$INPUT_FOLDER,target=/static-input" \
   --mount "type=bind,source=$OUTPUT_FOLDER,target=/output" \
   --publish "127.0.0.1:$STATIC_PORT:3000" \
   "$DEVELOPMENT_IMAGE" "${COMMAND[@]}"

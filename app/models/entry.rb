@@ -28,7 +28,6 @@ class Entry < ApplicationRecord
   scope :except_bookmarks, -> { where(kind: nil).or(where.not(kind: "pinboard")) }
   scope :documents, -> { where(kind: "document") }
   scope :manifests, -> { where(kind: "manifest") }
-  scope :templates, -> { where(kind: "templates") }
 
   scope :with_todos, -> { joins(:todo_list).where("todo_lists.completed_at": nil) }
   scope :with_completed_todos, -> { joins(:todo_list).where("todo_lists.completed_at is not null") }
@@ -441,29 +440,5 @@ class Entry < ApplicationRecord
      "in_reply_to",
      "state",
      "hide"]
-  end
-
-  # ---- hack
-  SCSS_MANIFEST = "application.css.scss"
-  def render_stylesheet!
-    if self.manifest?
-      load_path = File.join(parent_notebook.import_path, "stylesheets")
-      manifest_path = File.join(load_path, SCSS_MANIFEST)
-
-      if File.exist?(manifest_path)
-        if body.nil? || File.mtime(manifest_path) > updated_at
-          rendered_css = SassC::Engine.new(File.read(manifest_path), {
-            filename: SCSS_MANIFEST,
-            syntax: :scss,
-            load_paths: [load_path],
-          }).render
-
-          self.body = rendered_css
-          self.save!
-        end
-      end
-    end
-
-    self.body
   end
 end

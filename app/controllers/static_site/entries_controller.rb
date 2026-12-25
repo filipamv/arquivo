@@ -10,7 +10,7 @@ module StaticSite
         serve_blob(blob)
 
       elsif @entry.manifest?
-        render plain: @entry.render_stylesheet!, content_type: 'text/css'
+        render plain: @entry.body, content_type: 'text/css'
 
       elsif @entry.note? || @entry.bookmark? || @entry.template?
         @show_thread = params[:thread].present?
@@ -34,14 +34,6 @@ module StaticSite
 
     private
     def set_entry
-      if ENV["FFLAG_RELOAD"]
-      @entry = EntryImporter.new(current_notebook).resolve_and_import!(params[:id])
-
-      if @entry
-        return
-      end
-      end
-
       # quick terrible hack for routing document type entries
       if params[:format]
         identifier = "#{params[:id]}.#{params[:format]}"
