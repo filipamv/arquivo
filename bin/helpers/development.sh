@@ -47,7 +47,7 @@ prepare_development_container() {
   # Preserve the image's Linux dependencies beneath the source mount rather than
   # using host dependencies. Docker removes these volumes when the container exits.
   DEVELOPMENT_DOCKER_ARGS=(
-    --rm --init --interactive --tty --pull never
+    --rm --init --pull never
     --env RAILS_ENV=development
     --env BINDING=0.0.0.0
     --env ARQUIVO_PATH=/data
@@ -60,4 +60,9 @@ prepare_development_container() {
     --volume /arquivo/vendor
     --volume /arquivo/node_modules
   )
+
+  # Scripts and CI run without a terminal, and docker refuses --tty there.
+  if [ -t 0 ]; then
+    DEVELOPMENT_DOCKER_ARGS+=(--interactive --tty)
+  fi
 }
