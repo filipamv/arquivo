@@ -5,35 +5,10 @@ class EntryImporter
     @root_path = current_notebook.import_path
   end
 
-  def resolve_and_import!(identifier)
-
-    # case identifier
-    # when "stylesheets/application"
-      # return render_stylesheet
-    # end
-    # TODO: replace hacky & brittle with more well-defined search
-    # i.e. exact lookups vs just fuzzy searching
-    # ALSO: need to think about how this would interact with scss templates.
-    file_path = build_file_path(identifier)
-    glob_path = file_path + "*"
-    file_path = Dir[glob_path].select { |f| f =~ /#{file_path}(\.html|\.md|\.markdown)+/ }.reject {|f| File.directory?(f) }.first
-    if file_path && looks_like_text?(file_path)
-      # TODO: hrm, should the identifier come from the request? this will blow up somehow
-      import!(identifier, file_path)
-    else
-      puts "couldn't find nothin' to import"
-      return nil
-    end
-  end
-
   def import!(identifier, file_path)
     entry_attributes = entry_attributes_from_markdown(identifier, file_path)
 
     entry = add_entry!(entry_attributes)
-  end
-
-  def looks_like_text?(file_path)
-    file_path =~ /\.(md|markdown|html|erb)$/
   end
 
   def build_file_path(path_info)
