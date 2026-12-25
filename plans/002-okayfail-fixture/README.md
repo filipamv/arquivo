@@ -83,7 +83,7 @@ the repository used to be public):
 
 ## Rebuilding and checking
 
-One script, `bin/check-static-fixture`, builds and compares.
+One script, `bin/test-static-fixture`, builds and compares.
 It mirrors okayfail.com's `script/build.sh`:
 
 1. Empty its data folder (`tmp/static-fixture-data`) and the snapshot
@@ -147,4 +147,4 @@ exporter imitate wget.
 ## Delivery
 
 One PR into `cleanup-live-reload`: the subset, the snapshot,
-`bin/check-static-fixture`, CI running it, and the three old tests updated or retired.
+`bin/test-static-fixture`, CI running it, and the three old tests updated or retired.

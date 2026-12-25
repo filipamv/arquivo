@@ -13,7 +13,7 @@ cd "$PROJECT_FOLDER"
 INPUT_FOLDER=test/fixtures/static_sites/okayfail_subset
 SNAPSHOT_FOLDER=test/fixtures/static_output/okayfail_subset
 DATA_FOLDER=tmp/static-fixture-data
-LOG_FILE=tmp/check-static-fixture.log
+LOG_FILE=tmp/test-static-fixture.log
 
 mkdir -p "$DATA_FOLDER" "$SNAPSHOT_FOLDER"
 find "$DATA_FOLDER" "$SNAPSHOT_FOLDER" -mindepth 1 -delete
