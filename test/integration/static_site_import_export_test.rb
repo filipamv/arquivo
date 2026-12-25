@@ -64,6 +64,9 @@ class StaticSiteImportExportTest < ActionDispatch::IntegrationTest
     # finally, the full folder path name becomes the identifier, so we should
     # also have a 2021/should-just-work.html
     should_just_work = notebook.entries.notes.find_by!(identifier: "2021/should-just-work")
+    # source keeps the file's path within the notebook, extension included, so
+    # the entry can be written back to the same file.
+    assert_equal "2021/should-just-work.html", should_just_work.source
 
     # ---
     # marvelous! let's go and test the properties of the default site that

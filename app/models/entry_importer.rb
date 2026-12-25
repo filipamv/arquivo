@@ -45,7 +45,7 @@ class EntryImporter
     # files, loosely slapped together!
     #
     # then, we lop off `.md`, `.markdown` and `html` from the suffix
-    entry_source = md_path # store the unmodified identifier as the "source"
+    entry_source = identifier # store the unmodified identifier as the "source"
     identifier = identifier.gsub(/\.(md|markdown|html|erb)/, "")
 
     # TODO: test this behaviour
