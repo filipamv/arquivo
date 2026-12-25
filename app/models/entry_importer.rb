@@ -1,8 +1,7 @@
 class EntryImporter
-  attr_reader :current_notebook, :root_path
+  attr_reader :current_notebook
   def initialize(current_notebook)
     @current_notebook = current_notebook
-    @root_path = current_notebook.import_path
   end
 
   def import!(identifier, file_path)
@@ -11,10 +10,6 @@ class EntryImporter
     entry = add_entry!(entry_attributes)
   end
 
-  def build_file_path(path_info)
-    clean_path_info = Rack::Utils.clean_path_info(path_info)
-    ::File.join(@root_path, clean_path_info)
-  end
 
   def entry_attributes_from_markdown(identifier, md_path)
     loader = FrontMatterParser::Loader::Yaml.new(allowlist_classes: [Time, Date, DateTime])
@@ -103,42 +98,5 @@ class EntryImporter
     end
 
     entry
-  end
-
-  def render_stylesheet
-    # okay lets do the dumbest thing possible
-    # reload the file everytime!!!!
-
-    scss_path = build_file_path("stylesheets/application.css.scss")
-
-    rendered_stylesheet = nil
-    if File.exist?(scss_path)
-      load_path = File.join(current_notebook.import_path, "stylesheets")
-
-      rendered_css = SassC::Engine.new(File.read(scss_path), {
-        filename: "application.css.scss",
-        syntax: :scss,
-        load_paths: [load_path],
-      }).render
-
-      # there can only be ONE application.css
-      if to_delete = current_notebook.entries.find_by(identifier: "stylesheets/application.css")
-        puts "Destroying extraneous stylesheets/application.css, so it can be replaced."
-        to_delete.destroy
-      end
-
-      rendered_stylesheet = current_notebook.entries.new
-      rendered_stylesheet.identifier = "stylesheets/application.css"
-      rendered_stylesheet.kind = :document
-      rendered_stylesheet.save!
-
-      blob = ActiveStorage::Blob.create_and_upload!(io: StringIO.new(rendered_css),
-                                                    metadata: { analyzed: true },
-                                                    filename: "application.css")
-      # blob.analyze
-      rendered_stylesheet.files.create(blob_id: blob.id, created_at: blob.created_at)
-    end
-
-    rendered_stylesheet
   end
 end

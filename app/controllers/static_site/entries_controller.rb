@@ -10,7 +10,7 @@ module StaticSite
         serve_blob(blob)
 
       elsif @entry.manifest?
-        render plain: @entry.render_stylesheet!, content_type: 'text/css'
+        render plain: @entry.body, content_type: 'text/css'
 
       elsif @entry.note? || @entry.bookmark? || @entry.template?
         @show_thread = params[:thread].present?
