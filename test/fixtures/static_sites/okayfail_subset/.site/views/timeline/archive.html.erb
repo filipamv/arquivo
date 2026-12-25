@@ -1,0 +1,33 @@
+<% content_for :page_title do %>
+  <title>Archive</title>
+<% end %>
+
+<container>
+<div class="one-column">
+  <div class="entry-header">
+    <%= render "shared/header" %>
+    <h1>Archive</h1>
+    <p>Follow along using <a href="/atom.xml">the rss feed</a>.</p>
+
+  </div>
+  <ol class="article-list">
+    <% @all_entries.each do |article| %>
+      <li class="article">
+        <h3><%= link_to article.subject, article %></h3>
+        <h5 class="date"><%= link_to article.occurred_at.strftime('%B %-d, %Y'), article %> <% if article.tags.any? %>| <%= article.tags.pluck(:name).map { |s| link_to(s, tag_path(query: s.gsub("#", ""))).html_safe }.join(" ").html_safe %><% end %></h5>
+        <% if article.summary.present? %>
+          <p><%= article.summary.html_safe %></p>
+        <% end %>
+
+      </li>
+    <% end %>
+  </ol>
+
+
+  <% pagination =  will_paginate @all_entries, class: "pagination"%>
+  <% if pagination %>
+    <hr>
+    <%= pagination %>
+  <% end %>
+</div>
+</container>

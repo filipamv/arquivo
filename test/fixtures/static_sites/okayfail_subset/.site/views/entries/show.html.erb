@@ -1,0 +1,40 @@
+<% content_for :page_title do %>
+  <title><%= @entry.subject %></title>
+  <meta property="og:title"  content="<%= @entry.subject %>" />
+  <% if @entry.summary %>
+    <meta name="Description" CONTENT="<%= @entry.summary %>">
+    <meta property="og:description" content="<%= @entry.summary %>" />
+  <% end %>
+<% end %>
+
+<% if @entry.metadata["article_image"] %>
+  <% content_for :social_card do %>
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="<%= entry_url(@entry.metadata["article_image"]) %>" />
+    <meta property="og:image"  content="<%= entry_url(@entry.metadata["article_image"]) %>" />
+  <% end %>
+<% end %>
+
+<container>
+<div class="one-column">
+  <div class="entry-header">
+    <%= render "shared/header" %>
+  </div>
+</div>
+
+<% case @entry.metadata["layout"] %>
+<% when "post" %>
+<%= render "post" -%>
+<% else -%>
+<% if @entry.identifier.index("garden/") == 0 %>
+<%= render "garden" -%>
+<% else %>
+  <div class="one-column">
+    <div class="entry">
+      <%= @renderer.to_html %>
+    </div>
+  </div>
+<% end # end if %>
+<% end # end case %>
+
+</container>
