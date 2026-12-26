@@ -52,7 +52,14 @@ jobs:
           git config --global user.name "github-actions"
           git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
       - name: build the okayfail.com subset and compare it with the snapshot
-        run: ARQUIVO_DEV_IMAGE=arquivo-development:ci bin/test-static-fixture
+        # The container runs as the image's rails user (uid 1000), but the
+        # runner's user owns the checkout, and a bind mount keeps that owner.
+        # Let the container write to the checkout and to folders the script
+        # creates.
+        run: |
+          chmod -R a+rwX .
+          umask 0000
+          ARQUIVO_DEV_IMAGE=arquivo-development:ci bin/test-static-fixture
 
 
 
