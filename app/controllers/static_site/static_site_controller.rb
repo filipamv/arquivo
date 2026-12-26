@@ -1,6 +1,16 @@
 module StaticSite
   class StaticSiteController < ApplicationController
+    before_action :reload_from_import_path, if: -> { ENV["STATIC_RELOAD"].present? }
     before_action :prepend_custom_paths
+
+    # While previewing (bin/start-static server), bring the notebook up to
+    # date with its input folder before each request, so edits show on the
+    # next refresh.
+    def reload_from_import_path
+      if current_notebook&.import_path
+        StaticSiteReloader.refresh!(current_notebook.import_path)
+      end
+    end
 
     # This method is used for loading custom views provided by users to
     # override the default app templates.
