@@ -51,32 +51,39 @@ class AdHocMarkdownImporter
   def process_import_path(notebook)
     everything_paths = File.join(notebook.import_path, EVERYTHING_GLOB)
     Dir.glob(everything_paths, File::FNM_DOTMATCH).each do |file_path|
+      import_file!(notebook, file_path)
+    end
+  end
 
-      identifier = path_to_relative_identifier(file_path, notebook.import_path)
+  # Imports or updates the entry for one file in the import path. Files the
+  # import skips (folders, .site/, .git/) are ignored.
+  def import_file!(notebook, file_path)
+    identifier = path_to_relative_identifier(file_path, notebook.import_path)
 
-      entry_importer = EntryImporter.new(notebook)
-      if skip_file_path?(identifier, file_path)
-        # Do nothing.
-      elsif looks_like_text?(file_path)
-        # Files that become normal entries, the content in our site.
-        puts "processing #{file_path}" if Rails.env.development?
-        entry_importer.import!(identifier, file_path)
-      else
-        # everything that is not markdown is treated a bit differently.
-        puts "processing #{file_path}" if Rails.env.development?
-        entry_attributes = entry_attributes_from_document(identifier, file_path)
+    entry_importer = EntryImporter.new(notebook)
+    if skip_file_path?(identifier, file_path)
+      # Do nothing.
+    elsif looks_like_text?(file_path)
+      # Files that become normal entries, the content in our site.
+      puts "processing #{file_path}" if Rails.env.development?
+      entry_importer.import!(identifier, file_path)
+    else
+      # everything that is not markdown is treated a bit differently.
+      puts "processing #{file_path}" if Rails.env.development?
+      entry_attributes = entry_attributes_from_document(identifier, file_path)
 
-        entry = entry_importer.add_entry!(entry_attributes)
+      entry = entry_importer.add_entry!(entry_attributes)
 
-        filename = File.basename(identifier)
-        if !entry.files.blobs.find_by(filename: filename)
-          blob = ActiveStorage::Blob.create_and_upload!(io: File.open(file_path),
-                                                        filename: filename,
-                                                        metadata: { "analyzed" => true })
+      filename = File.basename(identifier)
+      if !entry.files.blobs.find_by(filename: filename)
+        blob = ActiveStorage::Blob.create_and_upload!(io: File.open(file_path),
+                                                      filename: filename,
+                                                      metadata: { "analyzed" => true })
 
-          entry.files.create(blob_id: blob.id, created_at: blob.created_at)
-        end
+        entry.files.create(blob_id: blob.id, created_at: blob.created_at)
       end
+
+      entry
     end
   end
 
@@ -145,15 +152,19 @@ class AdHocMarkdownImporter
         to_delete.destroy
       end
 
-      load_path = File.join(notebook.import_path, "stylesheets")
       stylesheet.identifier = "stylesheets/application.css"
-      stylesheet.body = SassC::Engine.new(File.read(File.join(load_path, "application.css.scss")), {
-        filename: "application.css.scss",
-        syntax: :scss,
-        load_paths: [load_path],
-      }).render
+      stylesheet.body = compile_stylesheet(notebook)
       stylesheet.save!
     end
+  end
+
+  def compile_stylesheet(notebook)
+    load_path = File.join(notebook.import_path, "stylesheets")
+    SassC::Engine.new(File.read(File.join(load_path, "application.css.scss")), {
+      filename: "application.css.scss",
+      syntax: :scss,
+      load_paths: [load_path],
+    }).render
   end
 
 
