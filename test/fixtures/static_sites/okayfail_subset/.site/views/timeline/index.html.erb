@@ -1,0 +1,27 @@
+<% content_for :extra_head do %>
+  <link href="https://hachyderm.io/@phillmv" rel="me">
+<% end %>
+<container>
+<div class="one-column">
+  <div class="header">
+    <h1 class="logotype"><a href="/" style="color: inherit">Filipa Mendonça-Vieira</a></h1>
+    <p>Perfect and upright, eschews evil.</p>
+
+  </div>
+
+  <div class="entry-header">
+    <%= render "shared/header" %>
+  </div>
+
+  <h2>Selected Writing</h2>
+  <ol class="article-list">
+    <% @current_notebook.entries.visible.order(occurred_at: :desc).select { |e| e.metadata["highlight"] }.each do |article| %>
+      <li>
+        <h3><%= link_to article.subject, article %></h3>
+        <h5><%= article.occurred_at.strftime('%B %-d, %Y') %></h5>
+        <p><%= article.summary&.html_safe %></p>
+      </li>
+    <% end %>
+  </ol>
+</div>
+</container>

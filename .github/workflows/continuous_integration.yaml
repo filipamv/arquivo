@@ -29,6 +29,38 @@ jobs:
       - name: run the test
         run: STATIC_PLS=1 docker run -e STATIC_PLS arquivo-test:latest
 
+  static_fixture:
+    runs-on: ubuntu-latest
+    name: "okayfail.com snapshot"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      - name: build image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: false
+          load: true
+          target: development
+          cache-from: type=gha
+          tags: arquivo-development:ci
+      # bin/start-static passes the checkout's git identity to the container.
+      - name: set a git identity
+        run: |
+          git config --global user.name "github-actions"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - name: build the okayfail.com subset and compare it with the snapshot
+        # The container runs as the image's rails user (uid 1000), but the
+        # runner's user owns the checkout, and a bind mount keeps that owner.
+        # Let the container write to the checkout and to folders the script
+        # creates.
+        run: |
+          chmod -R a+rwX .
+          umask 0000
+          ARQUIVO_DEV_IMAGE=arquivo-development:ci bin/test-static-fixture
+
 
 
 

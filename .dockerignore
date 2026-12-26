@@ -69,3 +69,7 @@ yarn-debug.log*
 # stop triggering rebuilds from scratch every time i touch the dockerfile!
 Dockerfile
 .dockerignore
+
+# Read only by bin/test-static-fixture, which mounts the checkout; no image needs them.
+/test/fixtures/static_sites/okayfail_subset/
+/test/fixtures/static_output/

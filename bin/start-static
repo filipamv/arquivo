@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+# Runs Arquivo in static mode against a folder of notes, to build or preview
+# a static site. DATA_FOLDER and ARQUIVO_PORT override the defaults below.
+source "$(dirname "${BASH_SOURCE[0]}")/helpers/development.sh"
+
+usage() {
+  echo "Usage: $0 build|server|console <input-folder> [output-folder]" >&2
+  exit 1
+}
+
+if [ "$#" -lt 2 ] || [ "$#" -gt 3 ]; then
+  usage
+fi
+
+case "$1" in
+  # The server's pid file stays inside the container: in the shared checkout's
+  # tmp/pids a file left by an earlier run could name an unrelated process.
+  build) COMMAND=(bash -c 'set -e
+    ./bin/rails static:import
+    PIDFILE=/tmp/server.pid ./bin/rails server -d
+    ./bin/rails static:generate') ;;
+  server) COMMAND=(./bin/rails server) ;;
+  console) COMMAND=(bash) ;;
+  *) usage ;;
+esac
+
+INPUT_FOLDER="$(realpath "$2")"
+OUTPUT_FOLDER="${3:-$DEVELOPMENT_PROJECT_FOLDER/tmp/static-output}"
+mkdir -p "$OUTPUT_FOLDER"
+OUTPUT_FOLDER="$(realpath "$OUTPUT_FOLDER")"
+
+# The static site's database is rebuilt from the input folder, so keep it
+# apart from the development server's data.
+DEVELOPMENT_DATA_FOLDER="${DATA_FOLDER:-$DEVELOPMENT_PROJECT_FOLDER/tmp/static-data}"
+mkdir -p "$DEVELOPMENT_DATA_FOLDER"
+DEVELOPMENT_DATA_FOLDER="$(realpath "$DEVELOPMENT_DATA_FOLDER")"
+STATIC_PORT="${ARQUIVO_PORT:-3001}"
+
+prepare_development_container
+
+exec docker run "${DEVELOPMENT_DOCKER_ARGS[@]}" \
+  --env STATIC_PLS=1 \
+  --mount "type=bind,source=$INPUT_FOLDER,target=/static-input" \
+  --mount "type=bind,source=$OUTPUT_FOLDER,target=/output" \
+  --publish "127.0.0.1:$STATIC_PORT:3000" \
+  "$DEVELOPMENT_IMAGE" "${COMMAND[@]}"

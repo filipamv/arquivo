@@ -159,6 +159,10 @@ CMD ["./bin/rails", "server"]
 # { BEGIN test stage
 FROM development as test
 
+# The entrypoint prepares the database before every command, so the image's
+# default (production, inherited from base) would boot without a secret key.
+ENV RAILS_ENV=test
+
 CMD ["./bin/rails", "test"]
 
 # } END test stage
