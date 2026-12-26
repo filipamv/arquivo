@@ -145,9 +145,14 @@ class AdHocMarkdownImporter
         to_delete.destroy
       end
 
+      load_path = File.join(notebook.import_path, "stylesheets")
       stylesheet.identifier = "stylesheets/application.css"
-      stylesheet.render_stylesheet!
-      stylesheet.save
+      stylesheet.body = SassC::Engine.new(File.read(File.join(load_path, "application.css.scss")), {
+        filename: "application.css.scss",
+        syntax: :scss,
+        load_paths: [load_path],
+      }).render
+      stylesheet.save!
     end
   end
 

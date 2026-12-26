@@ -25,12 +25,6 @@ prepare_development_container() {
     exit 1
   fi
 
-  DEVELOPMENT_USER="${USER:-}"
-  if [ -z "$DEVELOPMENT_USER" ]; then
-    echo "USER must be set before starting a development container." >&2
-    exit 1
-  fi
-
   if ! command -v docker > /dev/null; then
     echo "Docker CLI is missing. Install Docker before starting a development container." >&2
     exit 1
@@ -53,13 +47,12 @@ prepare_development_container() {
   # Preserve the image's Linux dependencies beneath the source mount rather than
   # using host dependencies. Docker removes these volumes when the container exits.
   DEVELOPMENT_DOCKER_ARGS=(
-    --rm --init --interactive --tty --pull never
+    --rm --init --pull never
     --env RAILS_ENV=development
     --env BINDING=0.0.0.0
     --env ARQUIVO_PATH=/data
     --env DATABASE_URL=sqlite3:///data/database.sqlite3
     --env ARQUIVO_STORAGE_PATH=/data/storage
-    --env "ARQUIVO_USER=$DEVELOPMENT_USER"
     --env "ARQUIVO_GIT_NAME=$GIT_NAME"
     --env "ARQUIVO_GIT_EMAIL=$GIT_EMAIL"
     --mount "type=bind,source=$DEVELOPMENT_PROJECT_FOLDER,target=/arquivo"
@@ -67,4 +60,9 @@ prepare_development_container() {
     --volume /arquivo/vendor
     --volume /arquivo/node_modules
   )
+
+  # Scripts and CI run without a terminal, and docker refuses --tty there.
+  if [ -t 0 ]; then
+    DEVELOPMENT_DOCKER_ARGS+=(--interactive --tty)
+  fi
 }

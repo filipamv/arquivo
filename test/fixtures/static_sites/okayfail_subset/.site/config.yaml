@@ -1,0 +1,7 @@
+---
+host: okayfail.com
+author_name: Filipa Mendonça-Vieira
+title: okayfail.com
+smart_punctuation: true
+sanitize: false
+disable_mentions: true

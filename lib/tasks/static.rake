@@ -6,7 +6,7 @@ namespace :static do
       exit 1
     end
 
-    sync_path = ENV["MAWL_INPUT_PATH"] || "/mawl-input"
+    sync_path = ENV["STATIC_INPUT_PATH"] || "/static-input"
     SyncFromDisk.new(sync_path).import!
   end
 
@@ -16,7 +16,7 @@ namespace :static do
       exit 1
     end
 
-    output_path = ENV["MAWL_OUTPUT_PATH"] || "/output"
+    output_path = ENV["STATIC_OUTPUT_PATH"] || "/output"
 
     Dir.mkdir output_path unless File.exist? output_path
     Dir.chdir output_path do

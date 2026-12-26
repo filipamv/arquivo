@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+# Builds the okayfail.com subset the way okayfail.com's script/build.sh builds
+# the real site, then reports whether the committed snapshot changed. To
+# update the snapshot after an intended change, run this, review the diff,
+# and commit it. See plans/002-okayfail-fixture/README.md.
+
+PROJECT_FOLDER="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+cd "$PROJECT_FOLDER"
+
+INPUT_FOLDER=test/fixtures/static_sites/okayfail_subset
+SNAPSHOT_FOLDER=test/fixtures/static_output/okayfail_subset
+DATA_FOLDER=tmp/static-fixture-data
+LOG_FILE=tmp/test-static-fixture.log
+
+mkdir -p "$DATA_FOLDER" "$SNAPSHOT_FOLDER"
+find "$DATA_FOLDER" "$SNAPSHOT_FOLDER" -mindepth 1 -delete
+
+echo "Building $INPUT_FOLDER into $SNAPSHOT_FOLDER (log: $LOG_FILE)"
+if ! DATA_FOLDER="$DATA_FOLDER" bin/start-static build "$INPUT_FOLDER" "$SNAPSHOT_FOLDER" > "$LOG_FILE" 2>&1; then
+  tail -n 40 "$LOG_FILE"
+  echo "The build failed; see $LOG_FILE." >&2
+  exit 2
+fi
+
+changes="$(git status --porcelain --untracked-files=all -- "$SNAPSHOT_FOLDER")"
+if [ -z "$changes" ]; then
+  echo "Snapshot unchanged."
+  exit 0
+fi
+
+echo "Snapshot changed ($(echo "$changes" | wc -l | tr -d ' ') files):"
+echo "$changes"
+git --no-pager diff --stat -- "$SNAPSHOT_FOLDER"
+exit 1
