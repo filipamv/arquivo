@@ -1,6 +1,6 @@
 # 004: Live reload for the static preview server
 
-Status: in progress on `filipamv/static-live-reload/reload`.
+Status: implemented on `filipamv/static-live-reload/reload`, awaiting review.
 
 ## Motivation
 
@@ -108,6 +108,23 @@ and both test modes.
 On okayfail.com, with arquivo on this branch: `script/server.sh`; edit a
 post and refresh; add a post and open it; delete it; edit the garden index
 (`.erb`), a layout in `.site/views`, and the stylesheet.
+
+## Results (2026-12-26)
+
+- Tests: the five above pass; with the reload disabled, the four reload
+  tests fail (edit at its `<h1>` assertion, delete at `assert_raises`,
+  stylesheet at `assert_includes`, add at the page lookup itself).
+  `bin/test-static-fixture` unchanged; both test modes pass.
+- Manual, on okayfail.com with a fresh data folder: the server answered 19 s
+  after starting (full import included); an edited post showed on the next
+  request (86 ms), an unchanged request took 40 ms, a new post appeared and
+  the garden index listed it, a deleted post returned 404, and edits to a
+  stylesheet partial and to a `.site/views` layout showed on the next
+  request.
+- Found on the way: a data folder imported before plan 003 renamed the input
+  mount still holds a notebook named `mawl-input`. Static mode serves
+  `Notebook.first`, so every page then renders without the site's templates
+  (500). Building once (`script/build.sh` empties the data folder) fixes it.
 
 ## Delivery
 
