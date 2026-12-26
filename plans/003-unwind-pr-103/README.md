@@ -1,7 +1,4 @@
 # 003: Unwind PR #103
-
-Status: implemented on `filipamv/unwind-pr-103/changes`, awaiting review.
-
 ## Motivation
 
 PR #103 (`live-reload-mawl`) was opened in 2024 to add live reloading to

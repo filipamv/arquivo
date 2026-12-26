@@ -1,7 +1,4 @@
 # 002: A snapshot test built from okayfail.com
-
-Status: implemented on `filipamv/okayfail-fixture/snapshot`, in review.
-
 ## Motivation
 
 Arquivo's static mode (`STATIC_PLS=1`) turns a folder of markdown, ERB pages,
