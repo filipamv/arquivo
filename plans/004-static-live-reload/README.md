@@ -88,7 +88,8 @@ request re-imports everything it touched: correct, just slow once.
 
 ## Tests
 
-In `test/integration/static_site_import_export_test.rb`, static mode, on a
+In `test/extruded/integration/static_site_import_export_test.rb` (tests
+written by Copilot live under `test/extruded/`), static mode, on a
 copy of a fixture in a temporary folder (never the committed fixture),
 refreshed once, with `STATIC_RELOAD` set:
 
