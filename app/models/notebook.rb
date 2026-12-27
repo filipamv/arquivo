@@ -35,19 +35,31 @@ class Notebook < ApplicationRecord
   # can be told about a failure, so they log it instead of raising; that also
   # keeps one failing notebook from stopping the job for the others.
   def push_to_git!
-    SyncWithGit.new(self).push! unless Arquivo.static?
+    SyncWithGit.new(self).push! if syncs_with_git?
   rescue SyncWithGit::Error => e
     Arquivo.logger.error "Pushing the #{name} notebook failed: #{e.message}"
   end
 
   def pull_from_git!
-    SyncWithGit.new(self).pull! unless Arquivo.static?
+    SyncWithGit.new(self).pull! if syncs_with_git?
   rescue SyncWithGit::Error => e
     Arquivo.logger.error "Pulling the #{name} notebook failed: #{e.message}"
   end
 
   def sync_git_settings!
-    SyncWithGit.new(self).setup_git_remote_and_key! unless Arquivo.static?
+    SyncWithGit.new(self).setup_git_remote_and_key! if syncs_with_git?
+  end
+
+  # A notebook imported from a folder of files, such as a website's source,
+  # is read from that folder: the folder is the source of truth, not a
+  # repository of YAML files that Arquivo commits to. Its to_folder_path is
+  # the imported folder, so writing YAML there would litter the site's source.
+  def imported_from_folder?
+    import_path.present?
+  end
+
+  def syncs_with_git?
+    !(Arquivo.static? || imported_from_folder?)
   end
 
   def identity(arquivo_path = nil)
@@ -144,7 +156,7 @@ class Notebook < ApplicationRecord
   end
 
   def syncs_to_disk?
-    !(skip_local_sync || Rails.application.config.skip_local_sync || Arquivo.static?)
+    !(skip_local_sync || Rails.application.config.skip_local_sync) && syncs_with_git?
   end
 
   # Notebooks created before keys were generated here get theirs from the
