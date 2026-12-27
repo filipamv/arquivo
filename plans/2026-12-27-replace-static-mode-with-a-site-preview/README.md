@@ -116,7 +116,11 @@ become either shared behaviour or one of a few explicit branches.
     mode's `@colophon`, `@prev_date`, `@next_date` among them), because
     sites' own templates read them. Queries only the app's templates need
     (backlinks, open todos) are skipped on site requests.
-  - The timeline lists the same entries on both hosts (see Discussion).
+  - The timeline's entries are the one query that still differs: on a site
+    request it lists every visible entry, as static mode does, and in the
+    app it lists `notes.visible.hitherto`, as today. The choice is made in
+    one private method of `TimelineController` that every listing action
+    uses (see Discussion).
   - Whether an entry's page drops its first heading as the subject becomes
     a notebook setting, `remove_subject`, next to `sanitize` and
     `smart_punctuation` in `NotebookSettings#render_options`. Static mode
@@ -134,10 +138,11 @@ become either shared behaviour or one of a few explicit branches.
   `ApplicationController` schedules don't run on site requests.
 
 `site_request?` is consulted only in `ApplicationController` (the allowlist,
-the view path, the URL base for exports, background work) and in the
-missing-entry branch. Every other difference becomes shared behaviour or a
-notebook setting; otherwise the request-level switch would become static
-mode again under another name.
+the view path, the URL base for exports, background work), in the
+missing-entry branch, and, as a stopgap, in choosing the timeline's entries.
+Every other difference becomes shared behaviour or a notebook setting;
+otherwise the request-level switch would become static mode again under
+another name.
 
 ### The preview host
 
@@ -356,13 +361,20 @@ By hand:
   keep drifting apart. Chose one set: the allowlist keeps the preview
   read-only and fails closed, and the rule confining `site_request?` keeps
   the differences few and visible.
-- **Open: which entries the timeline lists.** Both hosts list the same
-  entries. The choice so far is static mode's query, every visible entry.
-  In the app that would add calendar events, bookmarks and future-dated
-  entries to every notebook's timeline, which today lists notes up to today
-  (`notes.visible.hitherto`). On a site, the importer hides every file it
-  imports that isn't markdown, HTML or ERB, so the app's query may leave the
-  export unchanged; the snapshot would show. To settle before layer 3.
+- **Which entries the timeline lists, a stopgap.** The app lists
+  `notes.visible.hitherto`; static mode lists every visible entry. `hitherto`
+  was there to keep future calendar events off the timeline, and calendars
+  are no longer imported in practice; the site dropped it because posts
+  dated the same day didn't appear. (Possibly a time zone effect, since
+  static mode renders in UTC; not checked.) Listing every visible entry in
+  the app would add calendar events, bookmarks and future-dated entries to
+  its timelines, so for now each host keeps its own query, chosen by
+  `site_request?`. To retire the branch, decide which entries a timeline
+  should list, and if a site and the app really differ, make it a notebook
+  setting. Switching the site to the app's query and running
+  `bin/test-static-fixture` shows what the site would lose; one candidate is
+  okayfail.com's `.md.erb` pages, which are imported as `template` entries
+  and which the app's `notes` scope leaves out.
 - **Rewrite every site response, or entries plus `site_root`.** Rewriting
   every response would leave okayfail.com's layouts untouched, but it parses
   every page and is the same kind of open-ended rewriter as the link filter,
