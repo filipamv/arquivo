@@ -4,7 +4,7 @@ class ApplicationController < ActionController::Base
   before_action :serve_only_site_pages, :live_reload_notebook, :prepend_site_views, if: :site_request?
   around_action :set_time_zone
   after_action :publish_absolute_urls, if: :export_request?
-  helper_method :site_request?, :export_request?, :site_root
+  helper_method :site_request?, :export_request?, :site_root, :prefix_root_links
 
   # The pages a site has. On the preview host every other action is a 404, so
   # the preview stays read-only, and an action added later is unavailable
@@ -39,6 +39,17 @@ class ApplicationController < ActionController::Base
       "/"
     else
       "/#{current_notebook.owner}/#{current_notebook}/"
+    end
+  end
+
+  # Sites' templates print some HTML themselves, such as a summary from a
+  # post's front matter, outside the renderer that points an entry's
+  # root-relative links into its notebook; this does the same for it.
+  def prefix_root_links(html)
+    if Arquivo.static?
+      html.to_s.html_safe
+    else
+      PipelineFilter::LinkRelativizer.prefix_links_in(html, current_notebook).html_safe
     end
   end
 
