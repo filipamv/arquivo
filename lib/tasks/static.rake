@@ -1,60 +1,47 @@
+# Build or preview a site from a folder of files; see bin/start-static, which
+# mounts the folder at STATIC_INPUT_PATH and the output at STATIC_OUTPUT_PATH.
 namespace :static do
-  desc 'Generate static site in ./out/ directory'
-  task :import => :environment do
-    if !Arquivo.static?
-      puts "Buddy, we're not in static mode! Quitting..."
-      exit 1
-    end
+  input_path = -> { ENV["STATIC_INPUT_PATH"] || "/static-input" }
 
-    sync_path = ENV["STATIC_INPUT_PATH"] || "/static-input"
-    SyncFromDisk.new(sync_path).import!
+  # The site's preview, where the notebook imported from the input folder is
+  # shown as its site (see ApplicationController#site_request?), on the
+  # server's port: 3000 inside the container, PREVIEW_PORT outside it.
+  preview_url = lambda do |port|
+    notebook = Notebook.find_by!(import_path: input_path.call)
+    "http://#{Arquivo.preview_host}:#{port}/#{notebook.owner}/#{notebook}/"
+  end
+
+  desc 'Import the input folder into a notebook'
+  task :import => :environment do
+    SyncFromDisk.new(input_path.call).import!
   end
 
   desc 'Import what changed in the input folder since the last refresh (everything, the first time)'
   task :refresh => :environment do
-    if !Arquivo.static?
-      puts "Buddy, we're not in static mode! Quitting..."
-      exit 1
-    end
-
-    StaticSiteReloader.refresh!(ENV["STATIC_INPUT_PATH"] || "/static-input")
+    StaticSiteReloader.refresh!(input_path.call)
+    puts "Previewing the site at #{preview_url.call(ENV.fetch("PREVIEW_PORT", "3000"))}"
   end
 
-  task :generate do
-    if !Arquivo.static?
-      puts "Buddy, we're not in static mode! Quitting..."
-      exit 1
-    end
-
+  desc "Save the site, crawled from its preview, in the output folder"
+  task :generate => :environment do
+    root = preview_url.call(3000)
     output_path = ENV["STATIC_OUTPUT_PATH"] || "/output"
+    FileUtils.mkdir_p(output_path)
 
-    Dir.mkdir output_path unless File.exist? output_path
-    Dir.chdir output_path do
-      puts `wget --version`
-      puts "######\nwget --domains localhost  --recursive  --page-requisites  --html-extension  --convert-links -nH localhost:3000 localhost:3000/hidden_entries"
-      `wget --domains localhost  --recursive  --page-requisites  --html-extension  --convert-links -nH localhost:3000 localhost:3000/hidden_entries`
-      `rm -rf hidden_entries*`
-
-      # i thought this was necessary but it turns out that in GH Pages it auto forwards /foo to /foo.html
-      # Dir["*.html"].each do |file|
-      #   next if file == "index.html"
-      #   # we want to create symlinks from `foo.html` to `foo`
-      #   # unless there's a directory, upon which we want
-      #   # `foo/index.html`
-      #
-      #   identifier = file.chomp(".html")
-      #
-      #   if File.directory?(identifier)
-      #     File.symlink(file, File.join(identifier, "index.html"))
-      #
-      #     thread_file = File.join(identifier, "thread.html")
-      #     if File.exists?(thread_file)
-      #       File.symlink(thread_file, File.join(identifier, "thread"))
-      #     end
-      #   else
-      #     File.symlink(file, identifier)
-      #   end
-      # end
+    # The header marks the crawl as an export, which doesn't reload the folder
+    # and points absolute URLs at the published site. --cut-dirs=2 drops the
+    # /<owner>/<notebook> the preview serves the site under, so the output
+    # starts at the site's root; --convert-links makes links in pages relative.
+    # hidden_entries lists the hidden entries nothing links to.
+    command = ["wget", "--header", "X-Arquivo-Export: 1", "--domains", Arquivo.preview_host,
+               "--retry-connrefused", "--recursive", "--page-requisites", "--html-extension",
+               "--convert-links", "--no-host-directories", "--cut-dirs=2", root, "#{root}hidden_entries"]
+    Dir.chdir(output_path) do
+      puts command.join(" ")
+      # wget exits non-zero when any link is broken; the output is still the
+      # site, and its log says which links failed.
+      system(*command) || puts("wget exited with #{$?.exitstatus}")
+      FileUtils.rm_rf(Dir["hidden_entries*"])
     end
   end
 end
