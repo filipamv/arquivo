@@ -120,8 +120,6 @@ module Extruded
     end
 
     test "a file in a files/ folder next to a post is served at its path, on both hosts" do
-      if Arquivo.static? then return end
-
       with_site("simple_site") do |notebook|
         folder = File.join(notebook.import_path, "2021/should-just-work/files")
         FileUtils.mkdir_p(folder)
@@ -138,8 +136,6 @@ module Extruded
     end
 
     test "an export's feed leaves every root-relative link in its content as published" do
-      if Arquivo.static? then return end
-
       with_site("simple_site_with_stylesheets_and_config") do |notebook|
         notebook.settings.set("sanitize", false)
         File.write(File.join(notebook.import_path, "video.md"), %(# Video\n\n<video poster="/poster.jpg" src="/clip.mp4"></video>\n))

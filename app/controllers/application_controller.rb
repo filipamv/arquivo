@@ -42,11 +42,7 @@ class ApplicationController < ActionController::Base
   # post's front matter, outside the renderer that points an entry's
   # root-relative links into its notebook; this does the same for it.
   def prefix_root_links(html)
-    if Arquivo.static?
-      html.to_s.html_safe
-    else
-      PipelineFilter::LinkRelativizer.prefix_links_in(html, current_notebook).html_safe
-    end
+    PipelineFilter::LinkRelativizer.prefix_links_in(html, current_notebook).html_safe
   end
 
   private
