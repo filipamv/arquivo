@@ -10,6 +10,16 @@ namespace :static do
     SyncFromDisk.new(sync_path).import!
   end
 
+  desc 'Import what changed in the input folder since the last refresh (everything, the first time)'
+  task :refresh => :environment do
+    if !Arquivo.static?
+      puts "Buddy, we're not in static mode! Quitting..."
+      exit 1
+    end
+
+    StaticSiteReloader.refresh!(ENV["STATIC_INPUT_PATH"] || "/static-input")
+  end
+
   task :generate do
     if !Arquivo.static?
       puts "Buddy, we're not in static mode! Quitting..."
