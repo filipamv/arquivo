@@ -25,5 +25,14 @@ module Extruded
 
       links.each { |link| assert_includes html, %(href="#{link}") }
     end
+
+    test "prefixes links in HTML a template prints itself, leaving the rest as written" do
+      if Arquivo.static? then return end
+
+      html = %(An op-ed &mdash; <a href="/2018/post.html">paper</a>, <a href='https://example.com/x'>x</a>)
+
+      assert_equal %(An op-ed &mdash; <a href="/filipamv/site/2018/post.html">paper</a>, <a href='https://example.com/x'>x</a>),
+                   PipelineFilter::LinkRelativizer.prefix_links_in(html, @notebook)
+    end
   end
 end

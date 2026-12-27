@@ -16,7 +16,7 @@
         <h3><%= link_to article.subject, article %></h3>
         <h5 class="date"><%= link_to article.occurred_at.strftime('%B %-d, %Y'), article %> <% if article.tags.any? %>| <%= article.tags.pluck(:name).map { |s| link_to(s, tag_path(query: s.gsub("#", ""))).html_safe }.join(" ").html_safe %><% end %></h5>
         <% if article.summary.present? %>
-          <p><%= article.summary.html_safe %></p>
+          <p><%= prefix_root_links(article.summary) %></p>
         <% end %>
 
       </li>

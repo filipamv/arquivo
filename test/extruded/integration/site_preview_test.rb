@@ -119,6 +119,40 @@ module Extruded
       end
     end
 
+    test "a file in a files/ folder next to a post is served at its path, on both hosts" do
+      if Arquivo.static? then return end
+
+      with_site("simple_site") do |notebook|
+        folder = File.join(notebook.import_path, "2021/should-just-work/files")
+        FileUtils.mkdir_p(folder)
+        File.write(File.join(folder, "photo.jpg"), "jpeg bytes")
+        StaticSiteReloader.refresh!(notebook.import_path)
+
+        [Arquivo.preview_host, "www.example.com"].each do |host|
+          host! host
+          get "/filipamv/#{notebook}/2021/should-just-work/files/photo.jpg"
+          assert_response :success, host
+          assert_equal "jpeg bytes", response.body
+        end
+      end
+    end
+
+    test "an export's feed leaves every root-relative link in its content as published" do
+      if Arquivo.static? then return end
+
+      with_site("simple_site_with_stylesheets_and_config") do |notebook|
+        notebook.settings.set("sanitize", false)
+        File.write(File.join(notebook.import_path, "video.md"), %(# Video\n\n<video poster="/poster.jpg" src="/clip.mp4"></video>\n))
+        StaticSiteReloader.refresh!(notebook.import_path)
+        host! Arquivo.preview_host
+
+        get "/filipamv/#{notebook}/atom.xml", headers: { "X-Arquivo-Export" => "1" }
+
+        assert_includes response.body, %(poster="/poster.jpg")
+        assert_includes response.body, %(src="/clip.mp4")
+      end
+    end
+
     # Copies a site fixture to a temporary folder and imports it the way
     # `bin/start-static server` does, so a test can change its files.
     def with_site(fixture, within: nil)

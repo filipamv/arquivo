@@ -15,7 +15,7 @@
         <% end %>
         <p><%= entry.occurred_at.strftime("%A, %Y-%m-%d") %></p>
         <% if entry.summary %>
-          <p><%= entry.summary.html_safe %></p>
+          <p><%= prefix_root_links(entry.summary) %></p>
         <% end %>
       </div>
     <% end %>
