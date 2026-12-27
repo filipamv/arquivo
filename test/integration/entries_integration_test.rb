@@ -10,7 +10,7 @@ class EntriesIntegrationTest < ActionDispatch::IntegrationTest
       return
     end
 
-    get save_bookmark_path(notebook: @current_notebook), params: { url: "http://example.com", subject: "foo" }
+    get save_bookmark_path(owner: @current_notebook.owner, notebook: @current_notebook), params: { url: "http://example.com", subject: "foo" }
     assert_response :success
 
     assert_select('input[value="http://example.com"]')
@@ -42,7 +42,7 @@ class EntriesIntegrationTest < ActionDispatch::IntegrationTest
     assert_equal "#with #tags #now lol", bookmark.body
 
     # hitting /save on an existing bookmark brings up its deets
-    get save_bookmark_path(notebook: @current_notebook), params: { url: "http://example.com", subject: "foo" }
+    get save_bookmark_path(owner: @current_notebook.owner, notebook: @current_notebook), params: { url: "http://example.com", subject: "foo" }
 
     assert_select('input[value="a different subject"]')
     # where did the \n come from in the textarea?, strip for now
@@ -59,7 +59,7 @@ class EntriesIntegrationTest < ActionDispatch::IntegrationTest
     if Arquivo.static?
       return
     end
-    get save_bookmark_path(notebook: @current_notebook), params: { url: "https://docs.google.com/document/d/1E-V2Qj2OhURTtHVo9ONDjteHS7fRr77lEBbttA6DbIo/edit#heading=h.wwc00h4un5en", subject: "foo" }
+    get save_bookmark_path(owner: @current_notebook.owner, notebook: @current_notebook), params: { url: "https://docs.google.com/document/d/1E-V2Qj2OhURTtHVo9ONDjteHS7fRr77lEBbttA6DbIo/edit#heading=h.wwc00h4un5en", subject: "foo" }
     assert_response :success
 
     assert_select('input[value="https://docs.google.com/document/d/1E-V2Qj2OhURTtHVo9ONDjteHS7fRr77lEBbttA6DbIo/edit"]')
