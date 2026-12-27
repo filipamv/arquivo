@@ -48,13 +48,9 @@ class EntryRenderer
 
     # Templates render outside any request, so route helpers given an entry
     # positionally, as link_to(title, entry) does, need the owner and
-    # notebook from here. Static mode's routes have neither.
+    # notebook from here.
     def default_url_options
-      if Arquivo.static?
-        {format: "html"}
-      else
-        {format: "html", owner: entry.parent_notebook.owner.to_s, notebook: entry.notebook}
-      end
+      {format: "html", owner: entry.parent_notebook.owner.to_s, notebook: entry.notebook}
     end
 
     def binding

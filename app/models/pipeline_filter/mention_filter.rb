@@ -11,12 +11,7 @@ class PipelineFilter::MentionFilter < HTML::Pipeline::MentionFilter
   def link_to_mentioned_user(login)
     result[:mentioned_usernames] |= [login]
 
-    link_path = nil
-    if Arquivo.static?
-      link_path = Rails.application.routes.url_helpers.contact_path(query: login)
-    else
-      link_path = Rails.application.routes.url_helpers.contact_path(owner: context[:entry].parent_notebook.owner, notebook: context[:entry].notebook, query: login)
-    end
+    link_path = Rails.application.routes.url_helpers.contact_path(owner: context[:entry].parent_notebook.owner, notebook: context[:entry].notebook, query: login)
 
     "<a href='#{link_path}' class='user-mention'>" \
       "@#{login}" \

@@ -3,8 +3,6 @@ require 'test_helper'
 module Extruded
   class SitePreviewLiveReloadTest < ActionDispatch::IntegrationTest
     test "while previewing, an edited file shows on the next request" do
-      if Arquivo.static? then return end
-
       with_reloadable_copy("simple_site") do |import_path|
         file = File.join(import_path, "2021/should-just-work.html")
         File.write(file, File.read(file).sub("Things should Just Work.", "Things should reload."))
@@ -16,8 +14,6 @@ module Extruded
     end
 
     test "while previewing, an added file shows on the next request" do
-      if Arquivo.static? then return end
-
       with_reloadable_copy("simple_site") do |import_path|
         File.write(File.join(import_path, "2021/brand-new.md"), "# A brand new post\n\nHello.\n")
 
@@ -28,8 +24,6 @@ module Extruded
     end
 
     test "while previewing, a deleted file's page is gone on the next request" do
-      if Arquivo.static? then return end
-
       with_reloadable_copy("simple_site") do |import_path|
         File.delete(File.join(import_path, "2021/should-just-work.html"))
 
@@ -41,8 +35,6 @@ module Extruded
     end
 
     test "while previewing, an edited stylesheet partial is compiled on the next request" do
-      if Arquivo.static? then return end
-
       with_reloadable_copy("simple_site_with_stylesheets") do |import_path|
         partial = File.join(import_path, "stylesheets/clearfix.scss")
         File.write(partial, File.read(partial) + "\n.reloaded-marker { color: red; }\n")
@@ -54,8 +46,6 @@ module Extruded
     end
 
     test "an export doesn't reload: it crawls what was imported before it started" do
-      if Arquivo.static? then return end
-
       with_reloadable_copy("simple_site") do |import_path|
         file = File.join(import_path, "2021/should-just-work.html")
         File.write(file, File.read(file).sub("Things should Just Work.", "Things should reload."))

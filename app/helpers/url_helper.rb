@@ -15,37 +15,20 @@ module UrlHelper
   ["threaded_entry", "entry", "edit_entry"].each do |name|
     name_with_path = "#{name}_path".to_sym
     define_method name_with_path do |entry, opts = {}|
-      if Arquivo.static?
-        # A year and a half later, I don't remember _why_ I started forcing
-        # .html urls in links (isn't this breaking document downloads?)
-        # my impression is I made this distinction in order to force
-        # downloaded urls to be stored with .html extension so they can
-        # be served statically – but i'm not entirely sure this is The Correct Way
-        these_opts = opts.except(:notebook)
-        if entry.append_html_extension?
-          these_opts = these_opts.merge(format: "html")
-        end
-        RailsUrlHelpers.send(name_with_path, entry, these_opts)
-      else
-        these_opts = opts.merge(UrlHelper.entry_params(entry))
-        # Pages that a site's export saves as files end in .html, as in
-        # static mode above, so that a page has the same path in the app.
-        if name != "edit_entry" && entry.append_html_extension?
-          these_opts = these_opts.reverse_merge(format: "html")
-        end
-        RailsUrlHelpers.send(name_with_path, entry, these_opts)
+      these_opts = opts.merge(UrlHelper.entry_params(entry))
+      # A site's export saves each page it crawls as a file, so links to
+      # pages end in .html, and a page has the same path in the app.
+      if name != "edit_entry" && entry.append_html_extension?
+        these_opts = these_opts.reverse_merge(format: "html")
       end
+      RailsUrlHelpers.send(name_with_path, entry, these_opts)
     end
   end
 
   ["new_entry", "timeline", "settings", "search", "calendar", "calendar_weekly"].each do |name|
     name_with_path = "#{name}_path".to_sym
     define_method name_with_path do |notebook, opts = {}|
-      if Arquivo.static?
-        RailsUrlHelpers.send(name_with_path, opts.except(:notebook).merge(format: "html"))
-      else
-        RailsUrlHelpers.send(name_with_path, opts.merge(UrlHelper.notebook_params(notebook)))
-      end
+      RailsUrlHelpers.send(name_with_path, opts.merge(UrlHelper.notebook_params(notebook)))
     end
   end
 
@@ -54,10 +37,6 @@ module UrlHelper
   end
 
   def calendar_daily_path(date, notebook, opts = {})
-    if Arquivo.static?
-      RailsUrlHelpers.calendar_daily_path(date, opts.merge(format: "html"))
-    else
-      RailsUrlHelpers.calendar_daily_path(date, opts.merge(UrlHelper.notebook_params(notebook)))
-    end
+    RailsUrlHelpers.calendar_daily_path(date, opts.merge(UrlHelper.notebook_params(notebook)))
   end
 end

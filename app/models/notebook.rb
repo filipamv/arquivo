@@ -59,7 +59,7 @@ class Notebook < ApplicationRecord
   end
 
   def syncs_with_git?
-    !(Arquivo.static? || imported_from_folder?)
+    !imported_from_folder?
   end
 
   def identity(arquivo_path = nil)

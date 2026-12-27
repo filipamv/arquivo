@@ -12,11 +12,6 @@ class StaticSiteImportExportTest < ActionDispatch::IntegrationTest
   # does the right thing:
 
   test "we can import non-standard notebook paths, make some clever inferences wrt content, and generate a default site using the simple_site fixture" do
-    if !Arquivo.static?
-      puts "Not in static mode. Try again, with STATIC_PLS=true"
-      return
-    end
-
     notebook = load_and_assert_notebook("simple_site")
 
     assert_equal 6, notebook.entries.count
@@ -73,8 +68,8 @@ class StaticSiteImportExportTest < ActionDispatch::IntegrationTest
     # gets generated with this content.
     # ---
 
-    get "/"
-    assert_response 200, "if this fails, ensure that the spring preloader isn't stuck loading tests in non-static mode"
+    get_site "/"
+    assert_response 200
     # the timeline lists at least a few of the entries
     assert_select "h1", text: "Things should Just Work."
     assert_select "h1", text: "Convention over configuration."
@@ -82,10 +77,10 @@ class StaticSiteImportExportTest < ActionDispatch::IntegrationTest
 
     # by default we get the following links for free:
     # /tags, /contacts, /hidden_entries
-    get "/tags"
+    get_site "/tags"
     assert_response 200
 
-    get "/contacts"
+    get_site "/contacts"
     assert_response 200
 
     # the simple_site fixture intentionally does not define @mentions or #tags
@@ -93,33 +88,33 @@ class StaticSiteImportExportTest < ActionDispatch::IntegrationTest
 
     # we also get /hidden_entries to process entries with hide: true, ie
     # entries that aren't linked from the timeline view / document type entries
-    get "/hidden_entries"
+    get_site "/hidden_entries"
     assert_response 200
 
     # i expect exactly two links:
     assert_equal 3, css_select("a").count
-    assert_select "a[href='/youvechanged.jpg']"
-    assert_select "a[href='/about.html']"
-    assert_select "a[href='/archive.html']"
+    assert_select "a[href='#{site_root}youvechanged.jpg']"
+    assert_select "a[href='#{site_root}about.html']"
+    assert_select "a[href='#{site_root}archive.html']"
 
     # try getting individual pages:
-    get "/2021/should-just-work.html"
+    get_site "/2021/should-just-work.html"
     assert_response 200
     assert_select "h1", text: "Things should Just Work."
 
-    get "/2021-07-06-convention-over-configuration"
+    get_site "/2021-07-06-convention-over-configuration"
     assert_response 200
     assert_select "h1", text: "Convention over configuration."
 
-    get "/musings.html"
+    get_site "/musings.html"
     assert_response 200
 
-    get "/about.html"
+    get_site "/about.html"
     assert_response 200
 
     # and now we test the document:
 
-    get "/youvechanged.jpg"
+    get_site "/youvechanged.jpg"
     assert_response 200
     assert_equal "image/jpeg", response.content_type
 
@@ -138,11 +133,6 @@ class StaticSiteImportExportTest < ActionDispatch::IntegrationTest
   end
 
   test "we can do all of the previous test, but also with tags and contacts" do
-    if !Arquivo.static?
-      puts "Not in static mode. Try again, with STATIC_PLS=true"
-      return
-    end
-
     notebook = load_and_assert_notebook("simple_site_with_contacts_and_tags")
     assert_equal 6, notebook.entries.count
 
@@ -161,57 +151,47 @@ class StaticSiteImportExportTest < ActionDispatch::IntegrationTest
     assert_equal ["phillmv", "youvechanged"].to_set,
                  notebook.contacts.pluck(:name).to_set
 
-    get "/tags"
+    get_site "/tags"
     assert_response 200
-    assert_select "a[href='/tags/convention']"
-    assert_select "a[href='/tags/configuration']"
-    assert_select "a[href='/tags/musings']"
+    assert_select "a[href='#{site_root}tags/convention']"
+    assert_select "a[href='#{site_root}tags/configuration']"
+    assert_select "a[href='#{site_root}tags/musings']"
 
-    get "/tags/convention"
+    get_site "/tags/convention"
     assert_response 200
 
-    get "/contacts"
+    get_site "/contacts"
     assert_response 200
-    assert_select "a[href='/contacts/phillmv']"
-    assert_select "a[href='/contacts/youvechanged']"
+    assert_select "a[href='#{site_root}contacts/phillmv']"
+    assert_select "a[href='#{site_root}contacts/youvechanged']"
 
-    get "/contacts/phillmv"
+    get_site "/contacts/phillmv"
     assert_response 200
   end
 
   test "we can override the default views when generating a static site" do
-    if !Arquivo.static?
-      puts "Not in static mode. Try again, with STATIC_PLS=true"
-      return
-    end
-
     notebook = load_and_assert_notebook("simple_site_with_custom_layouts")
 
     assert_equal 6, notebook.entries.count
     assert_equal 1, notebook.entries.documents.count
     assert_equal 5, notebook.entries.notes.count
 
-    get "/2021/should-just-work.html"
+    get_site "/2021/should-just-work.html"
     assert_response 200
     assert_select "h1", text: "Things should Just Work."
     assert_select "h1", text: "Custom template!!!!"
 
-    get "/2021-07-06-convention-over-configuration"
+    get_site "/2021-07-06-convention-over-configuration"
     assert_response 200
     assert_select "h1", text: "Convention over configuration."
     assert_select "h1", text: "Custom template!!!!"
 
-    get "/"
+    get_site "/"
     assert_response 200
     assert_select "h1", text: "Custom timeline index!!!!"
   end
 
   test "we can provide custom .scss stylesheets, and they load!" do
-    if !Arquivo.static?
-      puts "Not in static mode. Try again, with STATIC_PLS=true"
-      return
-    end
-
     notebook = load_and_assert_notebook("simple_site_with_stylesheets")
     assert_equal 5, notebook.entries.notes.count
     assert_equal 1, notebook.entries.manifests.count
@@ -223,7 +203,7 @@ class StaticSiteImportExportTest < ActionDispatch::IntegrationTest
     # stylesheets/application.css.scss is rendered to a predictable spot, so
     # layouts can link to it. How the rendered stylesheet is stored is likely
     # to change, so this checks only what a layout sees.
-    get "/stylesheets/application.css"
+    get_site "/stylesheets/application.css"
 
     assert_response 200
     assert_equal "text/css", response.media_type
@@ -236,11 +216,6 @@ class StaticSiteImportExportTest < ActionDispatch::IntegrationTest
   end
 
   test "in addition to stylesheets etc etc we also can provide configuration" do
-    if !Arquivo.static?
-      puts "Not in static mode. Try again, with STATIC_PLS=true"
-      return
-    end
-
     notebook = load_and_assert_notebook("simple_site_with_stylesheets_and_config")
     assert_equal 5, notebook.entries.notes.count
     assert_equal 1, notebook.entries.manifests.count
@@ -251,14 +226,9 @@ class StaticSiteImportExportTest < ActionDispatch::IntegrationTest
   end
 
   test "btw, feeds work (without config)" do
-    if !Arquivo.static?
-      puts "Not in static mode. Try again, with STATIC_PLS=true"
-      return
-    end
-
     notebook = load_and_assert_notebook("simple_site_with_stylesheets")
 
-    get "/atom.xml"
+    get_site "/atom.xml"
     assert_response 200
 
     assert response.body.index("<id>http://example.com/atom.xml</id>"), "should have the default id"
@@ -274,7 +244,7 @@ class StaticSiteImportExportTest < ActionDispatch::IntegrationTest
 
     refute response.body.index("<title>Sample About Page</title>"), "but hidden pages should not show up."
 
-    get "/tags/convention/atom.xml"
+    get_site "/tags/convention/atom.xml"
     assert_response 200
     assert response.body.index("<id>http://example.com/tags/convention/atom.xml</id>"), "should have the default id"
     assert response.body.index("<link rel=\"alternate\" type=\"text/html\" href=\"http://example.com/tags/convention.html\"/>\n  <link rel=\"self\" type=\"application/atom+xml\" href=\"http://example.com/tags/convention/atom.xml\"/>"), "should have the right tag links"
@@ -284,7 +254,7 @@ class StaticSiteImportExportTest < ActionDispatch::IntegrationTest
 
     refute response.body.index("<title>Designed to be flexible</title>"), "should NOT contain the posts without the tag"
 
-    get "/contacts/phillmv/atom.xml"
+    get_site "/contacts/phillmv/atom.xml"
     assert_response 200
     assert response.body.index("<id>http://example.com/contacts/phillmv/atom.xml</id>"), "should have the default id"
     assert response.body.index("<link rel=\"alternate\" type=\"text/html\" href=\"http://example.com/contacts/phillmv.html\"/>\n  <link rel=\"self\" type=\"application/atom+xml\" href=\"http://example.com/contacts/phillmv/atom.xml\"/>"), "should have the right contact links"
@@ -293,14 +263,9 @@ class StaticSiteImportExportTest < ActionDispatch::IntegrationTest
   end
 
   test "btw, feeds work (with config)" do
-    if !Arquivo.static?
-      puts "Not in static mode. Try again, with STATIC_PLS=true"
-      return
-    end
-
     notebook = load_and_assert_notebook("simple_site_with_stylesheets_and_config")
 
-    get "/atom.xml"
+    get_site "/atom.xml"
     assert_response 200
 
     assert response.body.index("<id>http://example.okayfail.com/atom.xml</id>"), "should have the configured id"
@@ -318,7 +283,7 @@ class StaticSiteImportExportTest < ActionDispatch::IntegrationTest
 
     refute response.body.index("<title>Sample About Page</title>"), "but hidden pages should not show up."
 
-    get "/tags/convention/atom.xml"
+    get_site "/tags/convention/atom.xml"
     assert_response 200
     assert response.body.index("<id>http://example.okayfail.com/tags/convention/atom.xml</id>"), "should have the default id"
     assert response.body.index("<link rel=\"alternate\" type=\"text/html\" href=\"http://example.okayfail.com/tags/convention.html\"/>\n  <link rel=\"self\" type=\"application/atom+xml\" href=\"http://example.okayfail.com/tags/convention/atom.xml\"/>"), "should have the right tag links"
@@ -328,7 +293,7 @@ class StaticSiteImportExportTest < ActionDispatch::IntegrationTest
 
     refute response.body.index("<title>Designed to be flexible</title>"), "should NOT contain the posts without the tag"
 
-    get "/contacts/phillmv/atom.xml"
+    get_site "/contacts/phillmv/atom.xml"
     assert_response 200
     assert response.body.index("<id>http://example.okayfail.com/contacts/phillmv/atom.xml</id>"), "should have the default id"
     assert response.body.index("<link rel=\"alternate\" type=\"text/html\" href=\"http://example.okayfail.com/contacts/phillmv.html\"/>\n  <link rel=\"self\" type=\"application/atom+xml\" href=\"http://example.okayfail.com/contacts/phillmv/atom.xml\"/>"), "should have the right contact links"
@@ -337,20 +302,15 @@ class StaticSiteImportExportTest < ActionDispatch::IntegrationTest
   end
 
   test "we can disable the contacts page" do
-    if !Arquivo.static?
-      puts "Not in static mode. Try again, with STATIC_PLS=true"
-      return
-    end
-
     notebook = load_and_assert_notebook("simple_site_with_contacts_and_tags")
     notebook.settings.set("disable_mentions", true)
-    get "/contacts"
+    get_site "/contacts"
     assert_response 404
 
-    get "/contacts/phillmv"
+    get_site "/contacts/phillmv"
     assert_response 404
 
-    get "/contacts/phillmv/atom.xml"
+    get_site "/contacts/phillmv/atom.xml"
     assert_response 404
   end
 
@@ -366,6 +326,19 @@ class StaticSiteImportExportTest < ActionDispatch::IntegrationTest
     assert_equal 1, Notebook.count
     notebook = Notebook.last
     assert_equal name, notebook.name
-    notebook
+    @site_notebook = notebook
+  end
+
+  # The site is served under its notebook's path, on the preview host.
+  def site_root
+    "/#{@site_notebook.owner}/#{@site_notebook}/"
+  end
+
+  # Requests the site the way bin/start-static build's crawl does: on the
+  # preview host, marked as an export, so the folder isn't reloaded and
+  # absolute URLs point at the configured host.
+  def get_site(path)
+    host! Arquivo.preview_host
+    get "#{site_root}#{path.delete_prefix("/")}", headers: { "X-Arquivo-Export" => "1" }
   end
 end

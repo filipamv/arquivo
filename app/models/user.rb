@@ -10,17 +10,6 @@ class User
     "Eastern Time (US & Canada)"
   end
 
-  # if static, let's override these:
-  if Arquivo.static?
-    def self.name
-      "owner"
-    end
-
-    def self.tz
-      "UTC"
-    end
-  end
-
   def self.current
     self.new(name: self.name)
   end

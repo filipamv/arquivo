@@ -3,10 +3,6 @@ require 'test_helper'
 class NotebookSetupTest < ActionDispatch::IntegrationTest
   test "a fresh install leads to a form that creates a notebook and its repository" do
     # notebooks can't be created in static mode
-    if Arquivo.static?
-      return
-    end
-
     enable_local_sync do
       get "/"
       follow_redirect! while response.redirect?
@@ -27,10 +23,6 @@ class NotebookSetupTest < ActionDispatch::IntegrationTest
   end
 
   test "the create form turns a name into a safe address inside the notebooks folder" do
-    if Arquivo.static?
-      return
-    end
-
     enable_local_sync do
       {
         "My Notes!" => "my-notes",
@@ -51,10 +43,6 @@ class NotebookSetupTest < ActionDispatch::IntegrationTest
   end
 
   test "names that are still invalid or taken are refused without touching the data folder" do
-    if Arquivo.static?
-      return
-    end
-
     enable_local_sync do |tmpdir|
       Notebook.create!(name: "work")
       files_before = Dir.glob("**/*", File::FNM_DOTMATCH, base: tmpdir).sort
@@ -78,10 +66,6 @@ class NotebookSetupTest < ActionDispatch::IntegrationTest
   end
 
   test "with notebooks, the create form isn't a welcome page" do
-    if Arquivo.static?
-      return
-    end
-
     Notebook.create!(name: "work")
 
     get new_notebook_path
@@ -91,10 +75,6 @@ class NotebookSetupTest < ActionDispatch::IntegrationTest
   end
 
   test "a notebook without a key can generate one, and replacing it asks first" do
-    if Arquivo.static?
-      return
-    end
-
     enable_local_sync do
       # Notebooks created before keys were generated on creation have none.
       notebook = Notebook.create!(name: "work", skip_local_sync: true)
@@ -126,10 +106,6 @@ class NotebookSetupTest < ActionDispatch::IntegrationTest
 
   test "the settings page shows the key's public half and fingerprint, never the private key" do
     # no notebook settings in static mode
-    if Arquivo.static?
-      return
-    end
-
     enable_local_sync do
       notebook = Notebook.create!(name: "test")
       identity = notebook.identity
@@ -147,10 +123,6 @@ class NotebookSetupTest < ActionDispatch::IntegrationTest
   end
 
   test "the settings form changes only the notebook's remote" do
-    if Arquivo.static?
-      return
-    end
-
     enable_local_sync do
       notebook = Notebook.create!(name: "test")
 
@@ -164,10 +136,6 @@ class NotebookSetupTest < ActionDispatch::IntegrationTest
   end
 
   test "the settings form refuses an HTTPS remote and says why" do
-    if Arquivo.static?
-      return
-    end
-
     notebook = Notebook.create!(name: "test")
 
     patch notebook_path(notebook), params: { notebook: { remote: "https://example.com/you/notes.git" } }
@@ -179,10 +147,6 @@ class NotebookSetupTest < ActionDispatch::IntegrationTest
   end
 
   test "the colour form saves the colour and says so" do
-    if Arquivo.static?
-      return
-    end
-
     notebook = Notebook.create!(name: "test")
 
     put update_notebook_path(owner: notebook.owner, notebook: notebook), params: { colours: { red: "on" } }

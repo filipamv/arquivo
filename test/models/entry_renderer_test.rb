@@ -69,11 +69,7 @@ class EntryRendererTest < ActiveSupport::TestCase
 
     # of note: bar was not converted, and the generated urls
     # point to the tag's page
-    if Arquivo.static?
-      assert_equal "<p data-sourcepos=\"1:1-1:13\"> <a href=\"/tags/foo\">#foo</a> bar <a href=\"/tags/baz\">#baz</a></p>", hashtag_markdown_html
-    else
-      assert_equal "<p data-sourcepos=\"1:1-1:13\"> <a href=\"/filipamv/test/tags/foo\">#foo</a> bar <a href=\"/filipamv/test/tags/baz\">#baz</a></p>", hashtag_markdown_html
-    end
+    assert_equal "<p data-sourcepos=\"1:1-1:13\"> <a href=\"/filipamv/test/tags/foo\">#foo</a> bar <a href=\"/filipamv/test/tags/baz\">#baz</a></p>", hashtag_markdown_html
   end
 
   test "parses contacts and links them" do
@@ -86,11 +82,7 @@ class EntryRendererTest < ActiveSupport::TestCase
     # it points to the contact's page
     # .user_mention class
 
-    if Arquivo.static?
-      assert_equal "<p data-sourcepos=\"1:1-1:13\"><a href=\"/contacts/foo\" class=\"user-mention\">@foo</a> bar <a href=\"/contacts/baz\" class=\"user-mention\">@baz</a></p>", contact_markdown_html
-    else
-      assert_equal "<p data-sourcepos=\"1:1-1:13\"><a href=\"/filipamv/test/contacts/foo\" class=\"user-mention\">@foo</a> bar <a href=\"/filipamv/test/contacts/baz\" class=\"user-mention\">@baz</a></p>", contact_markdown_html
-    end
+    assert_equal "<p data-sourcepos=\"1:1-1:13\"><a href=\"/filipamv/test/contacts/foo\" class=\"user-mention\">@foo</a> bar <a href=\"/filipamv/test/contacts/baz\" class=\"user-mention\">@baz</a></p>", contact_markdown_html
   end
 
   test "adds ids to headers" do
@@ -225,16 +217,12 @@ class EntryRendererTest < ActiveSupport::TestCase
   end
 
   test "if mentions are disabled, we don't parse @mentions" do
-    if !Arquivo.static?
-      puts "Not in static mode. Try again, with STATIC_PLS=true"
-      return
-    end
     @notebook.settings.set("disable_mentions", true)
     renderer = EntryRenderer.new(@entry)
 
     assert_equal "<p data-sourcepos=\"1:1-1:4\">@foo</p>", renderer.render_html("@foo")
     @notebook.settings.set("disable_mentions", false)
 
-    assert_equal "<p data-sourcepos=\"1:1-1:4\"><a href=\"/contacts/foo\" class=\"user-mention\">@foo</a></p>", renderer.render_html("@foo")
+    assert_equal "<p data-sourcepos=\"1:1-1:4\"><a href=\"/filipamv/test/contacts/foo\" class=\"user-mention\">@foo</a></p>", renderer.render_html("@foo")
   end
 end

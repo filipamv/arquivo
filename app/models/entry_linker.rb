@@ -45,20 +45,13 @@ class EntryLinker
       return @blacklisted_paths
     end
 
-    if Arquivo.static?
-      contact_path = Rails.application.routes.url_helpers.contact_path(query: "")
-      tag_path = Rails.application.routes.url_helpers.tag_path(query: "")
-      @blacklisted_paths = [contact_path, tag_path]
-    else
+    # don't want to consider autogen tag and contact urls to be a "link"
+    # since we keep track of those references separately ¯\_(ツ)_/¯
+    # TODO: rewrite this to be handled in their respective pipelines (a data attr? a context variable?) so we're not doing this funny business
+    tags_path = Rails.application.routes.url_helpers.tags_path(owner: notebook.owner, notebook: notebook)
+    contacts_path = Rails.application.routes.url_helpers.contacts_path(owner: notebook.owner, notebook: notebook)
 
-      # don't want to consider autogen tag and contact urls to be a "link"
-      # since we keep track of those references separately ¯\_(ツ)_/¯
-      # TODO: rewrite this to be handled in their respective pipelines (a data attr? a context variable?) so we're not doing this funny business
-      tags_path = Rails.application.routes.url_helpers.tags_path(owner: notebook.owner, notebook: notebook)
-      contacts_path = Rails.application.routes.url_helpers.contacts_path(owner: notebook.owner, notebook: notebook)
-
-      @blacklisted_paths = ["#{tags_path}/", "#{contacts_path}/"]
-    end
+    @blacklisted_paths = ["#{tags_path}/", "#{contacts_path}/"]
   end
 
   def link!

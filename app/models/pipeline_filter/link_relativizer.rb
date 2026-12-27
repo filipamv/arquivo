@@ -5,8 +5,7 @@ require 'html/pipeline'
 # /:owner/:notebook, in the app and in the site preview alike. This prefixes
 # those links with the notebook's path, so that they work in both; a site's
 # export saves the site from that path and gets them back as they were (see
-# ApplicationController#publish_absolute_urls). Static mode serves sites at
-# the root, so it leaves links alone.
+# ApplicationController#publish_absolute_urls).
 class PipelineFilter::LinkRelativizer < HTML::Pipeline::Filter
   ATTRIBUTES = {
     "a" => ["href"],
@@ -24,8 +23,6 @@ class PipelineFilter::LinkRelativizer < HTML::Pipeline::Filter
   }.freeze
 
   def call
-    return doc if Arquivo.static?
-
     prefix = notebook_prefix
     return doc if prefix.nil?
 

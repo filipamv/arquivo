@@ -6,10 +6,6 @@ class EntriesWithSlashesTest < ActionDispatch::IntegrationTest
   end
 
   test "entries with slashes in their identifier can be saved to disk, and read from disk" do
-    if Arquivo.static?
-      return
-    end
-
     enable_local_sync do
       arquivo_path = Setting.get(:arquivo, :arquivo_path)
       entry = @current_notebook.entries.create(identifier: "hello/world", body: "this is my test entry")
@@ -69,29 +65,22 @@ class EntriesWithSlashesTest < ActionDispatch::IntegrationTest
       get entry_path(entries.last)
       assert_response :success
 
-      if Arquivo.static?
-        assert_select("entry-subject", html: /#{entries.last.identifier}/)
-        assert_select("entry-body", text: entries.last.body)
-      else
-        # the page displays and lists the identifier name in the timeline top thingy
-        assert_select("nav li[aria-current=page] h3", text: entries.last.identifier)
-        # and we're looking at the same right page
-        assert_select(".entry-body", text: entries.last.body)
-      end
+      # the page displays and lists the identifier name in the timeline top thingy
+      assert_select("nav li[aria-current=page] h3", text: entries.last.identifier)
+      # and we're looking at the same right page
+      assert_select(".entry-body", text: entries.last.body)
 
       # we can edit it:
-      if !Arquivo.static?
-        get edit_entry_path(entries.last)
-        assert_response :success
-        assert_select("textarea#entry_body", text: entries.last.body)
+      get edit_entry_path(entries.last)
+      assert_response :success
+      assert_select("textarea#entry_body", text: entries.last.body)
 
-        # we can see its thread
-        get threaded_entry_path(entries.last)
-        assert_response :success
+      # we can see its thread
+      get threaded_entry_path(entries.last)
+      assert_response :success
 
-        threaded_permalink_hrefs = css_select("a.permalink[href]").map do |a| a["href"] end.to_set
-        assert_equal expected_hrefs, threaded_permalink_hrefs
-      end
+      threaded_permalink_hrefs = css_select("a.permalink[href]").map do |a| a["href"] end.to_set
+      assert_equal expected_hrefs, threaded_permalink_hrefs
 
       # ran out of time, but feel confident about where we're at, so TODO:
       # - access /files/ path

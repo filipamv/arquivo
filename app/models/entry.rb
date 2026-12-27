@@ -169,7 +169,7 @@ class Entry < ApplicationRecord
 
   def set_subject
     if self.note?
-      if Arquivo.static? || parent_notebook&.imported_from_folder?
+      if parent_notebook&.imported_from_folder?
         # a file imported from a folder may set its subject explicitly (e.g.
         # in its front matter), so we don't want to override it. ie the
         # attributes set a subject, and then when the Entry is saved, this
