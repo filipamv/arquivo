@@ -27,7 +27,13 @@ module UrlHelper
         end
         RailsUrlHelpers.send(name_with_path, entry, these_opts)
       else
-        RailsUrlHelpers.send(name_with_path, entry, opts.merge(UrlHelper.entry_params(entry)))
+        these_opts = opts.merge(UrlHelper.entry_params(entry))
+        # Pages that a site's export saves as files end in .html, as in
+        # static mode above, so that a page has the same path in the app.
+        if name != "edit_entry" && entry.append_html_extension?
+          these_opts = these_opts.reverse_merge(format: "html")
+        end
+        RailsUrlHelpers.send(name_with_path, entry, these_opts)
       end
     end
   end

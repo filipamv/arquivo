@@ -1,4 +1,6 @@
 class EntriesController < ApplicationController
+  include ServesEntries
+
   before_action :find_or_build_entry, only: [:show, :edit]
   before_action :find_entry, only: [:update, :destroy, :files, :copy]
 
@@ -12,14 +14,13 @@ class EntriesController < ApplicationController
   # GET /entries/1.json
   def show
     if @entry.document?
-      # TODO: why import these at all why not just open the frigging thing?
-      blob = @entry.files.blobs.first
-      expires_in ActiveStorage.service_urls_expire_in
-      redirect_to rails_blob_path(blob, disposition: params[:disposition])
+      serve_blob(@entry.files.blobs.first)
+    elsif @entry.manifest?
+      render plain: @entry.body, content_type: 'text/css'
     else
       @title = @entry.subject
       @show_thread = params[:thread].present?
-      @renderer = EntryRenderer.new(@entry)
+      @renderer = EntryRenderer.new(@entry, remove_subject: current_notebook.settings.remove_subject?)
       @current_date = @entry.occurred_at.strftime("%Y-%m-%d")
 
       # TODO: test this in a controller kthnx
@@ -159,9 +160,7 @@ class EntriesController < ApplicationController
   end
 
   def files
-    blob = @entry.files.blobs.find_by!(filename: params[:filename])
-    expires_in ActiveStorage.service_urls_expire_in
-    redirect_to rails_blob_path(blob, disposition: params[:disposition])
+    serve_blob(@entry.files.blobs.find_by!(filename: params[:filename]))
   end
 
   def copy
@@ -174,13 +173,7 @@ class EntriesController < ApplicationController
 
   private
   def find_entry
-    identifier = params[:id]
-    # quick terrible hack for routing document type entries
-    if params[:format]
-      identifier = "#{identifier}.#{params[:format]}"
-    end
-
-    @entry = current_notebook.entries.find_by!(identifier: identifier)
+    @entry = find_entry_by_path || raise(ActiveRecord::RecordNotFound)
   end
 
   # if we're asked to visit a page whose identifier doesn't exist yet,
@@ -188,15 +181,12 @@ class EntriesController < ApplicationController
   # this is used to support wikified links that are typed ahead of time, and
   # rendered in red; clicking on the red link lets you fill in the entry.
   def find_or_build_entry
-    identifier = params[:id]
-    # quick terrible hack for routing document type entries
-    if params[:format]
-      identifier = "#{identifier}.#{params[:format]}"
-    end
-
-    @entry = current_notebook.entries.find_by(identifier: identifier)
+    @entry = find_entry_by_path
 
     if @entry.nil?
+      # .html is how links to pages end, not part of the identifier.
+      identifier = entry_identifier_candidates.first
+      identifier = params[:id] if params[:format] == "html"
       @entry = current_notebook.entries.build(identifier: identifier,
                                               occurred_at: Time.current)
 

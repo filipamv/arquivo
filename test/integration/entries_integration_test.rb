@@ -111,7 +111,7 @@ class EntriesIntegrationTest < ActionDispatch::IntegrationTest
 
     # the post redirects to the new entry, and we can grab the identifier from the path
     # hopefully this prevents some flaky tests I've been experiencing.
-    entry_identifier = response.location.split("/").last
+    entry_identifier = File.basename(response.location, ".html")
 
     entry_with_no_subject = @current_notebook.entries.find_by(identifier: entry_identifier)
 
