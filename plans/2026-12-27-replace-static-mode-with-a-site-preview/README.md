@@ -12,12 +12,14 @@ notebooks in two ways:
   and stylesheet, the way its exported website will look.
 
 A page has the same path on both hosts, for example
-`/filipamv/okayfail/about.html`; the host only decides which controller
-answers and which views render. Exporting a site is a crawl of its preview:
-`bin/start-static build` imports the site's folder, starts the ordinary
-server, and has wget crawl the notebook's preview with a header that marks
-the requests as an export. `STATIC_PLS`, `Arquivo.static?` and the second
-route table are gone, and CI runs the test suite once.
+`/filipamv/okayfail/about.html`, and is answered by the same controller
+action. The host decides only which templates render the page, and which
+pages may be served at all: the preview serves reading pages, never writing
+ones. Exporting a site is a crawl of its preview: `bin/start-static build`
+imports the site's folder, starts the ordinary server, and has wget crawl the
+notebook's preview with a header that marks the requests as an export.
+`STATIC_PLS`, `Arquivo.static?`, the second route table and the second set of
+controllers are gone, and CI runs the test suite once.
 
 ## Motivation
 
@@ -65,23 +67,79 @@ valid on either host:
   `StaticSite::EntriesController#set_entry` already has: retry with the format
   joined back onto the identifier.
 - Hashtags and mentions link to `/:owner/:notebook/tags/:name` and
-  `/:owner/:notebook/contacts/:name`. In the app these pages show the search
-  results for `#name` and `@name`. Search itself keeps its query parameter,
-  because sites never link to it.
+  `/:owner/:notebook/contacts/:name`. Search itself keeps its query
+  parameter, because sites never link to it.
 - Pagination is `/page/:page`, which both route tables already have.
+- The pages static mode adds become URLs of the app, answered by the actions
+  the app already has, rather than new actions:
+  - `/tags/:name` and `/contacts/:name` are searches. Search matches
+    `#name` as a substring of the body, so `#art` would also find `#artist`;
+    static mode's tag pages use the tags association instead. Search gains
+    an exact filter for one tag and one contact, which these pages use.
+  - `/atom.xml`, `/tags/:name/atom.xml` and `/contacts/:name/atom.xml` are
+    the Atom format of the timeline and of those searches.
+  - `/archive` is the timeline, rendered with an archive template.
+  - `/hidden_entries` is a search for hidden entries in ascending order
+    (`hide:true sort:asc`, which search already understands). It exists so
+    that the export's crawl finds hidden entries that nothing links to.
 
-`config/routes.rb` keeps one table. The site's routes come first, under a
-constraint that matches the preview host, inside the same
-`scope ':owner/:notebook'` as the app's, and without route names. On the
-preview host, a request is recognised by the site's route; everywhere, URLs
-are generated from the app's named routes, which produce the same paths.
-Pages only sites have (`/archive`, `/atom.xml`, `/tags/:name/atom.xml`,
-`/hidden_entries`) are drawn only on the preview host; pages only the app has
-(editing, settings, creating notebooks) are not drawn there.
+  Which template renders them is up to the host: a site's own templates on
+  the preview, the app's on the app's host.
 
-With one URL vocabulary, `UrlHelper` loses its branches and only fills in
-`owner` and `notebook`; `HashtagFilter`, `MentionFilter`, `WikiLinkFilter` and
-`EntryLinker#blacklisted_paths` lose theirs.
+`config/routes.rb` keeps one table, the app's, with these routes added and no
+host constraints. With one URL vocabulary, `UrlHelper` loses its branches and
+only fills in `owner` and `notebook`; `HashtagFilter`, `MentionFilter`,
+`WikiLinkFilter` and `EntryLinker#blacklisted_paths` lose theirs.
+
+### One set of controllers
+
+The `StaticSite::*` controllers merge into the app's `TimelineController`,
+`EntriesController` and `CalendarController`. A request on the preview host
+is a site request (`site_request?`), and the differences between the two
+become either shared behaviour or one of a few explicit branches.
+
+- **An allowlist.** On a site request, only the `controller#action` pairs on
+  a list in `ApplicationController` answer; anything else is a 404. This
+  covers writing (`create`, `update`, `destroy`) and pages that are
+  reads but belong to the app (`edit`, `new`, settings, search, agenda,
+  review, the `_tags`/`_contacts` lookups). A new action is unavailable on the
+  preview until someone adds it to the list.
+- **A missing entry** is a 404 on a site request. In the app it still opens
+  the editor, which is how a red wiki link creates its entry.
+- **Shared behaviour:**
+  - Documents and attachments are served as bytes at the entry's path on
+    both hosts, as static mode does; the app no longer redirects to an
+    ActiveStorage URL. The export needs this, because wget saves a file
+    where it was served.
+  - Stylesheet entries (`manifest`) are served as CSS on both hosts.
+  - Actions set the instance variables both sets of templates use (static
+    mode's `@colophon`, `@prev_date`, `@next_date` among them), because
+    sites' own templates read them. Queries only the app's templates need
+    (backlinks, open todos) are skipped on site requests.
+  - The timeline lists the same entries on both hosts (see Discussion).
+  - Whether an entry's page drops its first heading as the subject becomes
+    a notebook setting, `remove_subject`, next to `sanitize` and
+    `smart_punctuation` in `NotebookSettings#render_options`. Static mode
+    always drops it. `EntryRenderer` honours the constructor's
+    `remove_subject` only in `to_html2`, and okayfail.com's templates call
+    `to_html`, so the setting fully means what it says only once those two
+    methods are merged.
+- **Templates.** On a site request, `ApplicationController` prepends
+  `app/views/static_site` and the notebook's `.site/views` to the view path,
+  as `StaticSite::StaticSiteController#prepend_custom_paths` does today. The
+  `controller_path` override that made static mode's controllers look up
+  `entries/` rather than `static_site/entries/` goes, since the controllers
+  now are `entries`, `timeline` and `calendar`.
+- **Background work.** The git pull and calendar import that
+  `ApplicationController` schedules don't run on site requests.
+
+`site_request?` is consulted only in `ApplicationController` (the allowlist,
+the view path, the URL base for exports, background work) and in the
+missing-entry branch. Every other difference becomes shared behaviour or a
+notebook setting; otherwise the request-level switch would become static
+mode again under another name.
+
+### The preview host
 
 The preview host's name is configuration, defaulting to
 `preview.arquivo.localhost`, and is added to `config.hosts`. Because it is a
@@ -182,17 +240,22 @@ A stack of pull requests; each layer passes the suite and
 
 1. Behaviour that belongs to the notebook. Static mode still exists, and
    the exported site doesn't change.
-2. The app's URL shapes: `.html` entry links, tag and contact pages, the
-   format fallback. Static mode is unchanged.
-3. The preview host, alongside static mode: site routes on the preview host,
-   the link filter (off in static mode, which still serves sites at the
-   root), `site_root`, the export header, live reload on preview requests,
-   the notebook from the path. `bin/test-static-fixture` can build
-   from the preview and must produce the committed snapshot.
+2. The app's URLs and shared behaviour: `.html` entry links and the format
+   fallback; tag and contact pages as searches with exact filters; feeds,
+   `/archive` and `/hidden_entries` as app URLs; documents served at their
+   path; stylesheet entries served as CSS; the `remove_subject` setting.
+   Static mode is unchanged.
+3. The preview host, alongside static mode: `site_request?`, the allowlist,
+   the view path, the instance variables sites' templates read, the 404 for
+   missing entries, the timeline's entries, the link filter (off in static
+   mode, which still serves sites at the root), `site_root`, the export
+   header, live reload on preview requests, the notebook from the path.
+   `bin/test-static-fixture` can build from the preview and must produce the
+   committed snapshot.
 4. `bin/start-static` switches to the preview, and static mode is deleted:
-   the second route table, `Arquivo.static?`, `STATIC_PLS`, the test guards,
-   CI's second run, `UrlHelper`'s branches. `.github/copilot-instructions.md`
-   is updated.
+   the second route table, the `StaticSite::*` controllers,
+   `Arquivo.static?`, `STATIC_PLS`, the test guards, CI's second run,
+   `UrlHelper`'s branches. `.github/copilot-instructions.md` is updated.
 
 ## Non-goals
 
@@ -222,8 +285,13 @@ Tests, under `test/extruded/`:
 
 - [ ] On the preview host, a notebook's pages render with its `.site/views`
       and stylesheet; on the app's host the same paths render the app.
-- [ ] App-only pages (editing, settings) don't exist on the preview host;
-      site-only pages (`/archive`, feeds) don't exist on the app's host.
+- [ ] On the preview host, only allowlisted actions answer: editing,
+      settings and search are 404s, and so is writing.
+- [ ] A missing entry is a 404 on the preview host and opens the editor in
+      the app.
+- [ ] Tag, contact, feed, archive and hidden-entry pages answer on both
+      hosts; `/tags/art` doesn't list an entry tagged only `#artist`.
+- [ ] An entry's body renders the same on both hosts.
 - [ ] Two notebooks in one data folder each preview their own entries.
 - [ ] A root-relative link in an entry renders with the prefix on both hosts;
       protocol-relative and already-prefixed links don't change; `site_root`
@@ -280,6 +348,21 @@ By hand:
   shapes in the app makes every path valid on both hosts, which removes the
   branching in `UrlHelper` and the filters, and lets one route table serve
   both.
+- **Two sets of controllers, or one.** Keeping the `StaticSite::*`
+  controllers, chosen by a host constraint in the routes, would make the
+  preview read-only by construction, but the two sets already differ in
+  behaviour (which entries the timeline lists, how documents are served,
+  what a missing entry does, which instance variables are set) and would
+  keep drifting apart. Chose one set: the allowlist keeps the preview
+  read-only and fails closed, and the rule confining `site_request?` keeps
+  the differences few and visible.
+- **Open: which entries the timeline lists.** Both hosts list the same
+  entries. The choice so far is static mode's query, every visible entry.
+  In the app that would add calendar events, bookmarks and future-dated
+  entries to every notebook's timeline, which today lists notes up to today
+  (`notes.visible.hitherto`). On a site, the importer hides every file it
+  imports that isn't markdown, HTML or ERB, so the app's query may leave the
+  export unchanged; the snapshot would show. To settle before layer 3.
 - **Rewrite every site response, or entries plus `site_root`.** Rewriting
   every response would leave okayfail.com's layouts untouched, but it parses
   every page and is the same kind of open-ended rewriter as the link filter,
