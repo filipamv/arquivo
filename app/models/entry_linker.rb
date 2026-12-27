@@ -54,10 +54,10 @@ class EntryLinker
       # don't want to consider autogen tag and contact urls to be a "link"
       # since we keep track of those references separately ¯\_(ツ)_/¯
       # TODO: rewrite this to be handled in their respective pipelines (a data attr? a context variable?) so we're not doing this funny business
-      tag_search_path = Rails.application.routes.url_helpers.search_path(owner: notebook.owner, notebook: notebook, query: "#")
-      contact_search_path = Rails.application.routes.url_helpers.search_path(owner: notebook.owner, notebook: notebook, query: "@")
+      tags_path = Rails.application.routes.url_helpers.tags_path(owner: notebook.owner, notebook: notebook)
+      contacts_path = Rails.application.routes.url_helpers.contacts_path(owner: notebook.owner, notebook: notebook)
 
-      @blacklisted_paths = [tag_search_path, contact_search_path]
+      @blacklisted_paths = ["#{tags_path}/", "#{contacts_path}/"]
     end
   end
 

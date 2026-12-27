@@ -1,0 +1,9 @@
+<%= render partial: "shared/sidebar" %>
+<div class="content-container">
+  <h2 class="pt-4 pb-2">Contacts</h2>
+  <ul class="list-style-none">
+    <% @contacts.each do |contact| %>
+      <li><a href="<%= contact_path(owner: @current_notebook.owner, notebook: @current_notebook, query: contact.name) %>">@<%= contact.name %></a></li>
+    <% end %>
+  </ul>
+</div>
