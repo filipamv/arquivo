@@ -24,7 +24,7 @@ case "$1" in
     PIDFILE=/tmp/server.pid ./bin/rails server -d
     ./bin/rails static:generate') ;;
   # The preview imports what changed in the input folder before each request.
-  server) COMMAND=(bash -c './bin/rails static:refresh && exec ./bin/rails server') ;;
+  server) COMMAND=(bash -c './bin/rails static:refresh && PIDFILE=/tmp/server.pid exec ./bin/rails server') ;;
   console) COMMAND=(bash) ;;
   *) usage ;;
 esac
