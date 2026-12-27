@@ -256,7 +256,9 @@ A stack of pull requests; each layer passes the suite and
    mode, which still serves sites at the root), `site_root`, the export
    header, live reload on preview requests, the notebook from the path.
    `bin/test-static-fixture` can build from the preview and must produce the
-   committed snapshot.
+   committed snapshot. In static mode `site_root` returns `/`, so
+   okayfail.com's layouts can switch to it before static mode goes, and
+   neither repository has to change in step with the other.
 4. `bin/start-static` switches to the preview, and static mode is deleted:
    the second route table, the `StaticSite::*` controllers,
    `Arquivo.static?`, `STATIC_PLS`, the test guards, CI's second run,
