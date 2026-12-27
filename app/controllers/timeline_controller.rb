@@ -12,12 +12,36 @@ class TimelineController < ApplicationController
   def index
     @title = "Timeline"
 
-    @all_entries = Entry.for_notebook(current_notebook).notes.visible.hitherto.
-      order(occurred_at: :desc).paginate(page: params[:page])
+    @all_entries = timeline_entries.paginate(page: params[:page])
 
     @entries = @all_entries.group_by do |e|
       e.occurred_date
     end
+
+    # Sites' timeline templates show this entry, when there is one.
+    @colophon = current_notebook.entries.find_by(identifier: "colophon")
+  end
+
+  def archive
+    @title = "Archive"
+    @all_entries = timeline_entries.paginate(page: params[:page])
+    @entries = @all_entries.group_by(&:occurred_date)
+  end
+
+  def feed
+    @all_entries = timeline_entries.limit(10)
+
+    @feed_root_url = timeline_url
+    @feed_id = timeline_feed_url
+    @feed_title = current_notebook.settings.get(:title)
+    @feed_updated_at = @all_entries.first&.occurred_at
+    @author_name = current_notebook.settings.get(:author_name)
+
+    render :atom
+  end
+
+  def hidden_entries
+    @entries = current_notebook.entries.hidden.order(occurred_at: :asc).paginate(page: params[:page])
   end
 
   def search
@@ -57,6 +81,19 @@ class TimelineController < ApplicationController
     find_tagged_entries(@search_query)
   end
 
+  def tag_feed
+    @search_query = "##{params[:query]}"
+    find_tagged_entries(@search_query)
+
+    @feed_root_url = tag_url(query: params[:query], format: :html)
+    @feed_id = tag_feed_url(query: params[:query])
+    @feed_title = current_notebook.settings.get(:title) + " (feed for #{@search_query})"
+    @feed_updated_at = @all_entries.first&.occurred_at
+    @author_name = current_notebook.settings.get(:author_name)
+
+    render :atom
+  end
+
   def contacts
     return head(:not_found) if current_notebook.settings.disable_mentions?
 
@@ -69,8 +106,22 @@ class TimelineController < ApplicationController
 
     @search_query = "@#{params[:query]}"
     @title = @search_query
-    @all_entries = Search.new(current_notebook).find(query: @search_query).paginate(page: params[:page])
-    @entries = @all_entries.group_by(&:occurred_date)
+    search_for_contact(@search_query)
+  end
+
+  def contact_feed
+    return head(:not_found) if current_notebook.settings.disable_mentions?
+
+    @search_query = "@#{params[:query]}"
+    search_for_contact(@search_query)
+
+    @feed_root_url = contact_url(query: params[:query], format: :html)
+    @feed_id = contact_feed_url(query: params[:query])
+    @feed_title = current_notebook.settings.get(:title) + " (feed for #{@search_query})"
+    @feed_updated_at = @all_entries.first&.occurred_at
+    @author_name = current_notebook.settings.get(:author_name)
+
+    render :atom
   end
 
   def save_search
@@ -101,6 +152,26 @@ class TimelineController < ApplicationController
   end
 
   private
+
+  # The app's timeline lists notes up to today; a site's lists every visible
+  # entry, as static mode did, because a post dated today didn't show
+  # otherwise. Kept apart for now until it's decided what a timeline lists;
+  # see plans/2026-12-27-replace-static-mode-with-a-site-preview.
+  def timeline_entries
+    if site_request?
+      current_notebook.entries.visible.order(occurred_at: :desc)
+    else
+      Entry.for_notebook(current_notebook).notes.visible.hitherto.order(occurred_at: :desc)
+    end
+  end
+
+  def search_for_contact(query)
+    search = Search.new(current_notebook)
+    @all_entries = search.find(query: query).paginate(page: params[:page])
+    @entries = @all_entries.group_by(&:occurred_date)
+    @has_todo = false
+    @search_tokens = search.tokens
+  end
 
   # A search for "#art" matches any body containing it, "#artist" included,
   # so a tag's page goes through the tags association instead.

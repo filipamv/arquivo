@@ -8,6 +8,7 @@ Rails.application.configure do
     config.assets.compile = false
   end
   config.hosts << "arquivo.io"
+  config.hosts << Arquivo.preview_host
 
   config.active_storage.routes_prefix = "_"
 

@@ -3,6 +3,7 @@ require "active_support/core_ext/integer/time"
 Rails.application.configure do
   config.hosts << "arquivo.io"
   config.hosts << "arquivo.localhost"
+  config.hosts << Arquivo.preview_host
   if Arquivo.static?
     config.hosts << "localhost"
   end

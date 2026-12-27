@@ -61,10 +61,19 @@ Rails.application.routes.draw do
     scope ':notebook' do
       get '/', to: "timeline#index", as: :timeline
       get '/page/:page', to: "timeline#index"
+      get '/atom.xml', to: "timeline#feed", as: :timeline_feed
+      get '/archive', to: "timeline#archive", as: :archive
+      get '/archive/page/:page', to: "timeline#archive"
       get '/tags', to: "timeline#tags", as: :tags
       get '/tags/:query', to: "timeline#tag", as: :tag
+      get '/tags/:query/atom.xml', to: "timeline#tag_feed", as: :tag_feed
       get '/contacts', to: "timeline#contacts", as: :contacts
       get '/contacts/:query', to: "timeline#contact", as: :contact
+      get '/contacts/:query/atom.xml', to: "timeline#contact_feed", as: :contact_feed
+      # Lists hidden entries, which nothing else links to, so that a site's
+      # export finds them.
+      get '/hidden_entries', to: "timeline#hidden_entries", as: :hidden_entries
+      get '/hidden_entries/:page', to: "timeline#hidden_entries"
       get '/agenda', to: "timeline#agenda", as: :agenda
       get '/timeline/search', to: "timeline#search", as: :search
       post '/timeline/save_search', to: "timeline#save_search", as: :save_search

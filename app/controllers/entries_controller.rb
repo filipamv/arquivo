@@ -183,6 +183,9 @@ class EntriesController < ApplicationController
   def find_or_build_entry
     @entry = find_entry_by_path
 
+    # A site's reader can't write the entry a link names.
+    raise ActiveRecord::RecordNotFound if @entry.nil? && site_request?
+
     if @entry.nil?
       # .html is how links to pages end, not part of the identifier.
       identifier = entry_identifier_candidates.first
