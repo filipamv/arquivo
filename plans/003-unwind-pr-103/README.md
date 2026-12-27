@@ -20,9 +20,9 @@ merge.
 With `FFLAG_RELOAD` set, `StaticSite::EntriesController#set_entry` looked for
 a file matching the requested path in the import folder on every request and
 re-imported it (`EntryImporter#resolve_and_import!`; b5dc0d8a, 23c22574).
-Nothing sets the flag. Live reload comes back with previewing: plan 004
-adds it to static mode's preview server, and a later plan to previewing a
-notebook's site inside Arquivo; either way it stays off when rendering.
+Nothing sets the flag. Live reload comes back for static mode's preview
+server in `plans/2026-12-26-add-live-reloading-to-the-static-preview`, where
+it stays off when rendering.
 
 Work: remove the `FFLAG_RELOAD` block, `EntryImporter#resolve_and_import!`
 and its `looks_like_text?`, and `bin/mawl-server` (unreferenced).
@@ -37,8 +37,9 @@ with the compiled CSS as its body, served as `text/css`. On top of that,
 `Entry#render_stylesheet!` recompiled it during a request whenever the file's
 mtime was newer than the entry, saving the entry during a GET.
 
-Keep the convention, remove the reload (plan 004 brings reloading back for
-static mode's preview server).
+Keep the convention, remove the reload
+(`plans/2026-12-26-add-live-reloading-to-the-static-preview` brings reloading
+back for the static preview server).
 
 Work: compile once in `AdHocMarkdownImporter`; the controller serves
 `@entry.body`; remove `Entry#render_stylesheet!`, and the never-called
@@ -146,8 +147,8 @@ No work.
 
 7817e463 rewrote root-relative links in normal mode to
 `/<owner>/<notebook>/…`; #103 already backed it out (c08bcb98, 8d5d20b8).
-A later plan for previewing a notebook's site inside Arquivo, served from
-the root of its own host, may make it unnecessary.
+Previewing a notebook's site inside Arquivo, served from the root of its
+own host, may make it unnecessary.
 
 ## Delivery
 
