@@ -2,7 +2,7 @@ class EntriesController < ApplicationController
   include ServesEntries
 
   before_action :find_or_build_entry, only: [:show, :edit]
-  before_action :find_entry, only: [:update, :destroy, :files, :copy]
+  before_action :find_entry, only: [:update, :destroy, :copy]
 
   # GET /entries
   # GET /entries.json
@@ -159,8 +159,13 @@ class EntriesController < ApplicationController
     end
   end
 
+  # An entry's attachment, or else a file imported from a site's folder that
+  # sits in a files/ folder next to a post (2024/post/files/photo.jpg): that
+  # file is a document entry of its own, at a path this route also matches.
   def files
-    serve_blob(@entry.files.blobs.find_by!(filename: params[:filename]))
+    blob = find_entry_by_path&.files&.blobs&.find_by(filename: params[:filename])
+    blob ||= current_notebook.entries.documents.find_by!(identifier: "#{params[:id]}/files/#{params[:filename]}").files.blobs.first
+    serve_blob(blob)
   end
 
   def copy
