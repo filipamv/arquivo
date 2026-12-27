@@ -454,6 +454,16 @@ By hand:
   `test/integration/static_site_import_export_test.rb` request the site as an
   export's crawl does: on the preview host, with the export header. The site
   time zone has no test.
+- **2026-12-27** Building all of okayfail.com through the preview found
+  three cases the subset didn't cover; the subset gained a post for each,
+  with its snapshot rebuilt in static mode first. A post's media kept in a
+  `files/` folder next to it was caught by the attachments route
+  (`/*id/files/:filename`), which now falls back to the document entry at
+  the whole path. Front-matter summaries, which templates print raw, go
+  through `prefix_root_links`, which rewrites only attribute values so the
+  rest of the HTML stays as written. And an export strips the notebook's
+  path wherever a URL starts in a feed, not only in `href` and `src` (e.g.
+  `<video poster>`).
 - **2026-12-27** `bin/start-static server` keeps its pid file inside its
   container, as `build` already did; the checkout's `tmp/pids` belongs to the
   development server.
