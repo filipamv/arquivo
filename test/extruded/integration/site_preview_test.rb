@@ -153,6 +153,22 @@ module Extruded
       end
     end
 
+    test "an export's feed leaves every root-relative link in its content as published" do
+      if Arquivo.static? then return end
+
+      with_site("simple_site_with_stylesheets_and_config") do |notebook|
+        notebook.settings.set("sanitize", false)
+        File.write(File.join(notebook.import_path, "video.md"), %(# Video\n\n<video poster="/poster.jpg" src="/clip.mp4"></video>\n))
+        StaticSiteReloader.refresh!(notebook.import_path)
+        host! Arquivo.preview_host
+
+        get "/filipamv/#{notebook}/atom.xml", headers: { "X-Arquivo-Export" => "1" }
+
+        assert_includes response.body, %(poster="/poster.jpg")
+        assert_includes response.body, %(src="/clip.mp4")
+      end
+    end
+
     # Copies a site fixture to a temporary folder and imports it the way
     # `bin/start-static server` does, so a test can change its files.
     def with_site(fixture, within: nil)

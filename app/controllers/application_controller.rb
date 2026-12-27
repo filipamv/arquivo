@@ -91,7 +91,9 @@ class ApplicationController < ActionController::Base
     published_root = URI.join(site_url, "/").to_s
     body = response.body.gsub(%r{#{Regexp.escape(site_url)}(?:/|(?=["'<\s&]))}, published_root)
     if response.media_type.to_s.include?("xml")
-      body = body.gsub(%r{(href|src)=(["'])#{Regexp.escape(site_root)}}, '\\1=\\2/')
+      # Wherever a URL starts: after a quote, or after a comma or space as in
+      # srcset.
+      body = body.gsub(%r{(?<=["'\s,])#{Regexp.escape(site_root)}}, "/")
     end
     response.body = body
   end
