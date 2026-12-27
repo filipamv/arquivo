@@ -9,13 +9,15 @@ attachments under `files/` with a `file-N.yaml` each). The database is a cache
 of the files; the files are the source of truth.
 
 URLs are `/:owner/:notebook/...`; `owner` is `User.name` (hard-coded,
-`filipamv`; `owner` in static mode).
+`filipamv`).
 
 ## Read these first (in order)
 
 1. `README.md` — what the app does (Filipa is rewriting it; may be stale).
-2. `config/routes.rb` — two route sets: normal mode and static mode
-   (`STATIC_PLS=1`, used to generate a static website from a notebook).
+2. `config/routes.rb` — one route table. The same paths on the site preview
+   host (`Arquivo.preview_host`, default `preview.arquivo.localhost`) show a
+   notebook as its website, read-only; see `ApplicationController#site_request?`
+   and `plans/2026-12-27-replace-static-mode-with-a-site-preview/`.
 3. `app/models/notebook.rb`, `entry.rb` — the core records. Notebook names are
    both path segments and URL segments (validated `/\A[a-z0-9][a-z0-9_-]*\z/i`).
 4. Sync, the heart of the app:
@@ -42,8 +44,7 @@ Ruby on the host.
 - Dev server: `./bin/start-server` (http://localhost:3000, data in
   `tmp/dev-data/`; container name `arquivo-development`). Console:
   `./bin/console`. Shared setup: `bin/helpers/development.sh`.
-- Tests, in a throwaway container with a container-local DB (normal mode;
-  add `--env STATIC_PLS=1` for static mode; CI runs both):
+- Tests, in a throwaway container with a container-local DB:
 
       docker run --rm --init --pull never \
         --env RAILS_ENV=test --env DATABASE_URL=sqlite3:///tmp/test.sqlite3 \
@@ -55,6 +56,11 @@ Ruby on the host.
         bash -c 'bin/rails db:schema:load && bin/rails test'
 
   Write output to a log under `~/code/session-logs/<date>/<id>/`.
+- Sites: `bin/start-static server <folder>` imports a folder of markdown and
+  previews it at `http://preview.arquivo.localhost:3001/<owner>/static-input/`
+  (it prints the address); `bin/start-static build <folder> [output]` saves
+  the site by crawling that preview. `bin/test-static-fixture` rebuilds the
+  okayfail.com subset and fails if its committed snapshot changed.
 - Colima can't see macOS `/tmp`: anything Docker must mount (worktrees,
   scripts) goes under `~/code/session-scratch`. Pipe one-off scripts via stdin
   instead.
@@ -67,7 +73,8 @@ Ruby on the host.
 - `with_fake_ssh` + `test/support/fake_ssh` stand in for ssh, so
   `ssh://fakehost/<bare repo>` behaves like a real remote and tests can assert
   which key ssh received.
-- Guard normal-mode-only tests with `if Arquivo.static? then return`.
+- Test the site preview with `host! Arquivo.preview_host`; add the
+  `X-Arquivo-Export: 1` header to see what a site's export crawls.
 - Sample hosts in tests use `example.com`, never real hosts.
 
 ## CI and images
