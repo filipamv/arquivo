@@ -182,9 +182,10 @@ class EntriesController < ApplicationController
     @entry = find_entry_by_path
 
     if @entry.nil?
-      # .html is how links to pages end, not part of the identifier.
+      # .html (or .htm) is how a link to a page ends, not part of the
+      # identifier; any other extension, as in cv.pdf, is.
       identifier = params[:id]
-      identifier = "#{identifier}.#{params[:format]}" if params[:format] && params[:format] != "html"
+      identifier = "#{identifier}.#{params[:format]}" if params[:format] && !%w[html htm].include?(params[:format])
       @entry = current_notebook.entries.build(identifier: identifier,
                                               occurred_at: Time.current)
 
