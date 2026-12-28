@@ -149,11 +149,14 @@ class AdHocMarkdownImporter
       # there can only be ONE application.css
       if to_delete = notebook.entries.find_by(identifier: "stylesheets/application.css")
         puts "Destroying extraneous stylesheets/application.css, so it can be replaced."
+        to_delete.skip_local_sync = true
         to_delete.destroy
       end
 
       stylesheet.identifier = "stylesheets/application.css"
       stylesheet.body = compile_stylesheet(notebook)
+      # The folder is the source of truth; syncing would write into it.
+      stylesheet.skip_local_sync = true
       stylesheet.save!
     end
   end
