@@ -183,8 +183,8 @@ class EntriesController < ApplicationController
 
     if @entry.nil?
       # .html is how links to pages end, not part of the identifier.
-      identifier = entry_identifier_candidates.first
-      identifier = params[:id] if params[:format] == "html"
+      identifier = params[:id]
+      identifier = "#{identifier}.#{params[:format]}" if params[:format] && params[:format] != "html"
       @entry = current_notebook.entries.build(identifier: identifier,
                                               occurred_at: Time.current)
 
@@ -220,20 +220,15 @@ class EntriesController < ApplicationController
   # Rails reads a path's last extension as its format, so /2021/post.html
   # arrives as id "2021/post" with format "html". Links to pages end in .html
   # (see UrlHelper), while a document entry's identifier keeps its own
-  # extension, like "cv.pdf"; so the identifier with the format joined back
-  # on is tried first, then the identifier alone.
-  def entry_identifier_candidates
-    if params[:format]
-      ["#{params[:id]}.#{params[:format]}", params[:id]]
-    else
-      [params[:id]]
-    end
-  end
-
+  # extension, like "cv.pdf"; so try the identifier with the format joined
+  # back on, then the identifier alone.
   def find_entry_by_path
-    candidates = entry_identifier_candidates
-    found = current_notebook.entries.where(identifier: candidates).index_by(&:identifier)
-    candidates.lazy.map { |identifier| found[identifier] }.find(&:itself)
+    if params[:format]
+      entry = current_notebook.entries.find_by(identifier: "#{params[:id]}.#{params[:format]}")
+      return entry if entry
+    end
+
+    current_notebook.entries.find_by(identifier: params[:id])
   end
 
   # Serves the file's bytes at the requested path, rather than redirecting to
