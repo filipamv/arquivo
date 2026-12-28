@@ -55,6 +55,7 @@ class TimelineController < ApplicationController
     @search_query = "##{params[:query]}"
     @title = @search_query
     find_tagged_entries(@search_query)
+    @has_todo = false
   end
 
   def contacts
@@ -103,6 +104,5 @@ class TimelineController < ApplicationController
   def find_tagged_entries(tag)
     @all_entries = current_notebook.entries.joins(:tags).where("tags.name" => tag).order(occurred_at: :desc).paginate(page: params[:page])
     @entries = @all_entries.group_by(&:occurred_date)
-    @has_todo = false
   end
 end
