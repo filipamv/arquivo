@@ -20,7 +20,7 @@ class EntriesController < ApplicationController
     else
       @title = @entry.subject
       @show_thread = params[:thread].present?
-      @renderer = EntryRenderer.new(@entry, remove_subject: current_notebook.settings.remove_subject?)
+      @renderer = EntryRenderer.new(@entry)
       @current_date = @entry.occurred_at.strftime("%Y-%m-%d")
 
       # TODO: test this in a controller kthnx
