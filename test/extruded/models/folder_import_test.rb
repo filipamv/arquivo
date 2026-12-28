@@ -30,6 +30,16 @@ module Extruded
       end
     end
 
+    test "pulling a notebook imported from a folder writes nothing into it" do
+      with_site_folder do |folder|
+        SyncFromDisk.new(folder).import!
+
+        Notebook.find_by!(import_path: folder).pull_from_git!
+
+        assert_equal original_files, files_in(folder)
+      end
+    end
+
     def original_files
       ["gone.md", "photo.jpg", "post.md", "stylesheets/_colours.scss", "stylesheets/application.css.scss"]
     end
