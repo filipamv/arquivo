@@ -66,8 +66,7 @@ class EntryImporter
     }).slice(*Entry.accepted_attributes)
 
     # The folder is the entry's source; syncing would write YAML (and a git
-    # repository) into it. Added after slicing, which keeps only attribute
-    # names and so dropped this flag.
+    # repository) into it.
     entry_attributes[:skip_local_sync] = true
 
     # handle metadata!
