@@ -169,11 +169,11 @@ class Entry < ApplicationRecord
 
   def set_subject
     if self.note?
-      if Arquivo.static? || parent_notebook&.imported_from_folder?
-        # a file imported from a folder may set its subject explicitly (e.g.
-        # in its front matter), so we don't want to override it. ie the
-        # attributes set a subject, and then when the Entry is saved, this
-        # callback overrides it by trying to guess a subject out of the body.
+      if Arquivo.static?
+        # in "static" mode, sometimes the subject is set explicitly
+        # so we don't want to override it. ie the attributes set a subject,
+        # and then when the Entry is saved, this callback overrides it by
+        # trying to guess a subject out of the entry body.
         self.subject ||= EntryRenderer.new(self).subject
       else
         # whereas in normal edit mode, the subject should always be defined

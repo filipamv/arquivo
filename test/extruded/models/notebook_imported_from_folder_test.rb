@@ -29,23 +29,6 @@ module Extruded
       end
     end
 
-    test "an entry imported from a folder keeps the subject it was given" do
-      notebook = Notebook.create!(name: "site", import_path: "/nonexistent/site", skip_local_sync: true)
-      entry = notebook.entries.create!(subject: "From the front matter", body: "# From the body")
-
-      assert_equal "From the front matter", entry.subject
-    end
-
-    # Control: in an ordinary notebook the subject comes from the body.
-    test "an entry in an ordinary notebook takes its subject from the body" do
-      if Arquivo.static? then return end
-
-      notebook = Notebook.create!(name: "journal")
-      entry = notebook.entries.create!(subject: "Ignored", body: "# From the body")
-
-      assert_equal "From the body", entry.subject
-    end
-
     test "a notebook that disables mentions doesn't link them" do
       notebook = Notebook.create!(name: "site")
       notebook.settings.set("disable_mentions", true)
