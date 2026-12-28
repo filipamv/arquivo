@@ -83,7 +83,7 @@ class EntryRendererTest < ActiveSupport::TestCase
 
     contact_markdown_html = @renderer.render_html(contact_markdown)
     # of note: bar is not converted,
-    # it points to the contact's page
+    # it points to the contacts page
     # .user_mention class
 
     if Arquivo.static?

@@ -103,7 +103,7 @@ class TimelineController < ApplicationController
   def contact
     @search_query = "@#{params[:query]}"
     @title = @search_query
-    search_for_contact(@search_query)
+    find_contact_entries(params[:query])
     @has_todo = false
   end
 
@@ -172,6 +172,12 @@ class TimelineController < ApplicationController
   # so a tag's page goes through the tags association instead.
   def find_tagged_entries(tag)
     @all_entries = current_notebook.entries.joins(:tags).where("tags.name" => tag).order(occurred_at: :desc).paginate(page: params[:page])
+    @entries = @all_entries.group_by(&:occurred_date)
+  end
+
+  # Likewise for contacts: "@ana" would also match "@anabel".
+  def find_contact_entries(name)
+    @all_entries = current_notebook.entries.joins(:contacts).where("contacts.name" => name).order(occurred_at: :desc).paginate(page: params[:page])
     @entries = @all_entries.group_by(&:occurred_date)
   end
 end
