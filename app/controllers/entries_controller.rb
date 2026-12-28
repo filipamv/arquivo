@@ -1,6 +1,6 @@
 class EntriesController < ApplicationController
   before_action :find_or_build_entry, only: [:show, :edit]
-  before_action :find_entry, only: [:update, :destroy, :files, :copy]
+  before_action :find_entry_or_raise!, only: [:update, :destroy, :files, :copy]
 
   # GET /entries
   # GET /entries.json
@@ -12,10 +12,9 @@ class EntriesController < ApplicationController
   # GET /entries/1.json
   def show
     if @entry.document?
-      # TODO: why import these at all why not just open the frigging thing?
-      blob = @entry.files.blobs.first
-      expires_in ActiveStorage.service_urls_expire_in
-      redirect_to rails_blob_path(blob, disposition: params[:disposition])
+      serve_blob(@entry.files.blobs.first)
+    elsif @entry.manifest?
+      render plain: @entry.body, content_type: 'text/css'
     else
       @title = @entry.subject
       @show_thread = params[:thread].present?
@@ -159,9 +158,7 @@ class EntriesController < ApplicationController
   end
 
   def files
-    blob = @entry.files.blobs.find_by!(filename: params[:filename])
-    expires_in ActiveStorage.service_urls_expire_in
-    redirect_to rails_blob_path(blob, disposition: params[:disposition])
+    serve_blob(@entry.files.blobs.find_by!(filename: params[:filename]))
   end
 
   def copy
@@ -173,14 +170,8 @@ class EntriesController < ApplicationController
   end
 
   private
-  def find_entry
-    identifier = params[:id]
-    # quick terrible hack for routing document type entries
-    if params[:format]
-      identifier = "#{identifier}.#{params[:format]}"
-    end
-
-    @entry = current_notebook.entries.find_by!(identifier: identifier)
+  def find_entry_or_raise!
+    @entry = find_entry_by_path || raise(ActiveRecord::RecordNotFound)
   end
 
   # if we're asked to visit a page whose identifier doesn't exist yet,
@@ -188,15 +179,13 @@ class EntriesController < ApplicationController
   # this is used to support wikified links that are typed ahead of time, and
   # rendered in red; clicking on the red link lets you fill in the entry.
   def find_or_build_entry
-    identifier = params[:id]
-    # quick terrible hack for routing document type entries
-    if params[:format]
-      identifier = "#{identifier}.#{params[:format]}"
-    end
-
-    @entry = current_notebook.entries.find_by(identifier: identifier)
+    @entry = find_entry_by_path
 
     if @entry.nil?
+      # .html (or .htm) is how a link to a page ends, not part of the
+      # identifier; any other extension, as in cv.pdf, is.
+      identifier = params[:id]
+      identifier = "#{identifier}.#{params[:format]}" if params[:format] && !%w[html htm].include?(params[:format])
       @entry = current_notebook.entries.build(identifier: identifier,
                                               occurred_at: Time.current)
 
@@ -227,5 +216,41 @@ class EntriesController < ApplicationController
 
   def bookmark_params
     params.permit(:body, :url, :subject)
+  end
+
+  # Rails reads a path's last extension as its format, so /2021/post.html
+  # arrives as id "2021/post" with format "html". Links to pages end in .html
+  # (see UrlHelper), while a document entry's identifier keeps its own
+  # extension, like "cv.pdf"; so try the identifier with the format joined
+  # back on, then the identifier alone.
+  def find_entry_by_path
+    if params[:format]
+      entry = current_notebook.entries.find_by(identifier: "#{params[:id]}.#{params[:format]}")
+      return entry if entry
+    end
+
+    current_notebook.entries.find_by(identifier: params[:id])
+  end
+
+  # Serves the file's bytes at the requested path, rather than redirecting to
+  # ActiveStorage's URL, so that a site's export saves the file where the
+  # page links to it.
+  def serve_blob(blob)
+    path = blob.service.path_for(blob.key)
+    content_type = blob.content_type
+    disposition = params[:disposition]
+
+    # Taken from ActiveStorage::DiskController#serve_file @ 6.0.2.1
+    Rack::File.new(nil).serving(request, path).tap do |(status, headers, body)|
+      self.status = status
+      self.response_body = body
+
+      headers.each do |name, value|
+        response.headers[name] = value
+      end
+
+      response.headers["Content-Type"] = content_type || ActiveStorage::BaseController::DEFAULT_SEND_FILE_TYPE
+      response.headers["Content-Disposition"] = disposition || ActiveStorage::BaseController::DEFAULT_SEND_FILE_DISPOSITION
+    end
   end
 end

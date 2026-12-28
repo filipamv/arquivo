@@ -1,0 +1,9 @@
+<%= render partial: "shared/sidebar" %>
+<div class="content-container">
+  <h2 class="pt-4 pb-2">Tags</h2>
+  <ul class="list-style-none">
+    <% @tags.each do |tag| %>
+      <li><a href="<%= tag_path(owner: @current_notebook.owner, notebook: @current_notebook, query: tag.name.delete_prefix("#")) %>"><%= tag.name %></a></li>
+    <% end %>
+  </ul>
+</div>

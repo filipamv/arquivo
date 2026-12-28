@@ -57,10 +57,14 @@ Rails.application.routes.draw do
 
   resources :notebooks
   # lambda used exclusively to handle ActiveStorage urls
-  scope ':owner', defaults: { owner: "owner" }, constraints: lambda { |req| req.path.index("/_/") != 0 } do
-    scope ':notebook', defaults: { notebook: "journal" } do
+  scope ':owner', constraints: lambda { |req| req.path.index("/_/") != 0 } do
+    scope ':notebook' do
       get '/', to: "timeline#index", as: :timeline
       get '/page/:page', to: "timeline#index"
+      get '/tags', to: "timeline#tags", as: :tags
+      get '/tags/:query', to: "timeline#tag", as: :tag
+      get '/contacts', to: "timeline#contacts", as: :contacts
+      get '/contacts/:query', to: "timeline#contact", as: :contact
       get '/agenda', to: "timeline#agenda", as: :agenda
       get '/timeline/search', to: "timeline#search", as: :search
       post '/timeline/save_search', to: "timeline#save_search", as: :save_search

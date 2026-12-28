@@ -68,11 +68,11 @@ class EntryRendererTest < ActiveSupport::TestCase
     hashtag_markdown_html = @renderer.render_html(hashtag_markdown)
 
     # of note: bar was not converted, and the generated urls
-    # point to /test/timeline/search
+    # point to the tag's page
     if Arquivo.static?
       assert_equal "<p data-sourcepos=\"1:1-1:13\"> <a href=\"/tags/foo\">#foo</a> bar <a href=\"/tags/baz\">#baz</a></p>", hashtag_markdown_html
     else
-      assert_equal "<p data-sourcepos=\"1:1-1:13\"> <a href=\"/filipamv/test/timeline/search?query=%23foo\">#foo</a> bar <a href=\"/filipamv/test/timeline/search?query=%23baz\">#baz</a></p>", hashtag_markdown_html
+      assert_equal "<p data-sourcepos=\"1:1-1:13\"> <a href=\"/filipamv/test/tags/foo\">#foo</a> bar <a href=\"/filipamv/test/tags/baz\">#baz</a></p>", hashtag_markdown_html
     end
   end
 
@@ -83,13 +83,13 @@ class EntryRendererTest < ActiveSupport::TestCase
 
     contact_markdown_html = @renderer.render_html(contact_markdown)
     # of note: bar is not converted,
-    # it points to /test/timeline/search
+    # it points to the contacts page
     # .user_mention class
 
     if Arquivo.static?
       assert_equal "<p data-sourcepos=\"1:1-1:13\"><a href=\"/contacts/foo\" class=\"user-mention\">@foo</a> bar <a href=\"/contacts/baz\" class=\"user-mention\">@baz</a></p>", contact_markdown_html
     else
-      assert_equal "<p data-sourcepos=\"1:1-1:13\"><a href=\"/filipamv/test/timeline/search?query=%40foo\" class=\"user-mention\">@foo</a> bar <a href=\"/filipamv/test/timeline/search?query=%40baz\" class=\"user-mention\">@baz</a></p>", contact_markdown_html
+      assert_equal "<p data-sourcepos=\"1:1-1:13\"><a href=\"/filipamv/test/contacts/foo\" class=\"user-mention\">@foo</a> bar <a href=\"/filipamv/test/contacts/baz\" class=\"user-mention\">@baz</a></p>", contact_markdown_html
     end
   end
 

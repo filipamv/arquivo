@@ -44,6 +44,31 @@ class TimelineController < ApplicationController
     end
   end
 
+  # Hashtags and mentions link to these pages (see HashtagFilter and
+  # MentionFilter), on the app's host and in a site's export alike.
+  def tags
+    @title = "Tags"
+    @tags = current_notebook.tags.order(:name)
+  end
+
+  def tag
+    @search_query = "##{params[:query]}"
+    @title = @search_query
+    find_tagged_entries(@search_query)
+    @has_todo = false
+  end
+
+  def contacts
+    @title = "Contacts"
+    @contacts = current_notebook.contacts.order(:name)
+  end
+
+  def contact
+    @search_query = "@#{params[:query]}"
+    @title = @search_query
+    find_contact_entries(params[:query])
+  end
+
   def save_search
     SavedSearch.transaction do
       saved_search = current_notebook.saved_searches.find_by(name: saved_search_params[:name])
@@ -69,5 +94,20 @@ class TimelineController < ApplicationController
 
   def saved_search_params
     params.require(:saved_search).permit(:name, :query, :octicon)
+  end
+
+  private
+
+  # A search for "#art" matches any body containing it, "#artist" included,
+  # so a tag's page goes through the tags association instead.
+  def find_tagged_entries(tag)
+    @all_entries = current_notebook.entries.joins(:tags).where("tags.name" => tag).order(occurred_at: :desc).paginate(page: params[:page])
+    @entries = @all_entries.group_by(&:occurred_date)
+  end
+
+  # Likewise for contacts: "@ana" would also match "@anabel".
+  def find_contact_entries(name)
+    @all_entries = current_notebook.entries.joins(:contacts).where("contacts.name" => name).order(occurred_at: :desc).paginate(page: params[:page])
+    @entries = @all_entries.group_by(&:occurred_date)
   end
 end

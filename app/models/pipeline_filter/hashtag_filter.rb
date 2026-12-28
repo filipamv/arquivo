@@ -27,7 +27,7 @@ class PipelineFilter::HashtagFilter < HTML::Pipeline::Filter
     if Arquivo.static?
       Rails.application.routes.url_helpers.tag_path(query: str.gsub("#", ""))
     else
-      Rails.application.routes.url_helpers.search_path(owner: context[:entry].parent_notebook.owner, notebook: context[:entry].notebook, query: str)
+      Rails.application.routes.url_helpers.tag_path(owner: context[:entry].parent_notebook.owner, notebook: context[:entry].notebook, query: str.gsub("#", ""))
     end
   end
 end
