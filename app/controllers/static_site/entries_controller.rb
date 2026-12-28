@@ -1,7 +1,5 @@
 module StaticSite
   class EntriesController < StaticSiteController
-    include ServesEntries
-
     before_action :set_entry, only: [:show, :edit, :update, :destroy, :files, :copy]
 
     # GET /entries/1
@@ -36,7 +34,40 @@ module StaticSite
 
     private
     def set_entry
-      @entry = find_entry_by_path || raise(ActiveRecord::RecordNotFound)
+      # quick terrible hack for routing document type entries
+      if params[:format]
+        identifier = "#{params[:id]}.#{params[:format]}"
+        @entry = Entry.find_by(identifier: identifier, notebook: current_notebook.to_s)
+
+        # if an entry exists, great!
+        if @entry
+          return
+        end
+
+        # but if it doesn't, we should try again with just the
+        # id params, so we can throw a 404
+      end
+
+      @entry = Entry.find_by!(identifier: params[:id], notebook: current_notebook.to_s)
+    end
+
+    def serve_blob(blob)
+      path = blob.service.path_for(blob.key)
+      content_type = blob.content_type
+      disposition = params[:disposition]
+
+      # Taken from ActiveStorage::DiskController#serve_file @ 6.0.2.1
+      Rack::File.new(nil).serving(request, path).tap do |(status, headers, body)|
+        self.status = status
+        self.response_body = body
+
+        headers.each do |name, value|
+          response.headers[name] = value
+        end
+
+        response.headers["Content-Type"] = content_type ||  ActiveStorage::BaseController::DEFAULT_SEND_FILE_TYPE
+        response.headers["Content-Disposition"] = disposition ||  ActiveStorage::BaseController::DEFAULT_SEND_FILE_DISPOSITION
+      end
     end
   end
 end
