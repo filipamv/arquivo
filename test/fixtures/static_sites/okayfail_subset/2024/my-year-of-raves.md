@@ -1,12 +1,12 @@
 ---
 layout: post
-subject: My Year of Raves
 summary: In my third year of being trans, I discovered that I like dancing. This was a surprise. Dancing is meditative, therapeutic – healing even. Now I try to go dancing as often as I can. This the story of how I learned I love to dance.
 article_image: "2024/my-year-of-raves/files/my-year-of-raves.jpeg"
 highlight: true
 occurred_at: 2025-03-24
 tags: toronto, queer, rave, politics, tech, kids 
 ---
+# My Year of Raves
 
 In 2024, in my third year of being trans, I discovered that I like dancing.
 
