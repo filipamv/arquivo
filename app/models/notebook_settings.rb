@@ -2,11 +2,9 @@
 class NotebookSettings
   attr_reader :notebook_namespace
   FORCE_BOOL = {
-    "disable_mentions" => true,
-    "remove_subject" => true
+    "disable_mentions" => true
   }
   def initialize(notebook)
-    @notebook = notebook
     @notebook_namespace = "notebook-#{notebook}"
   end
 
@@ -53,17 +51,5 @@ class NotebookSettings
 
   def disable_mentions?
     get("disable_mentions")
-  end
-
-  # Whether an entry's page leaves out the entry's first heading, which it
-  # shows as the subject instead. Sites' templates show the subject as the
-  # page's title and the app's don't, so unless .site/config.yaml or the
-  # settings say otherwise, a notebook imported from a folder leaves it out.
-  def remove_subject?
-    if Setting.get(notebook_namespace, "remove_subject").nil?
-      @notebook.imported_from_folder?
-    else
-      get("remove_subject")
-    end
   end
 end
