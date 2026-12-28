@@ -83,7 +83,7 @@ class ApplicationController < ActionController::Base
   #   then the notebook's path);
   # - root-relative links in feeds, which wget doesn't rewrite.
   def publish_absolute_urls
-    # Files are served as they are (see ServesEntries#serve_blob), streamed.
+    # Files are served as they are (see EntriesController#serve_blob), streamed.
     return if response_body.is_a?(Rack::Files::Iterator)
     return unless response.media_type.to_s.match?(/html|xml/)
 

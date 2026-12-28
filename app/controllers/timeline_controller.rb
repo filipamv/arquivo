@@ -104,11 +104,10 @@ class TimelineController < ApplicationController
     @search_query = "@#{params[:query]}"
     @title = @search_query
     search_for_contact(@search_query)
+    @has_todo = false
   end
 
   def contact_feed
-    return head(:not_found) if current_notebook.settings.disable_mentions?
-
     @search_query = "@#{params[:query]}"
     search_for_contact(@search_query)
 
@@ -166,7 +165,6 @@ class TimelineController < ApplicationController
     search = Search.new(current_notebook)
     @all_entries = search.find(query: query).paginate(page: params[:page])
     @entries = @all_entries.group_by(&:occurred_date)
-    @has_todo = false
     @search_tokens = search.tokens
   end
 
