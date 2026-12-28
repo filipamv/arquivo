@@ -1,6 +1,6 @@
 class EntriesController < ApplicationController
   before_action :find_or_build_entry, only: [:show, :edit]
-  before_action :find_entry, only: [:update, :destroy, :copy]
+  before_action :find_entry_or_raise!, only: [:update, :destroy, :copy]
 
   # GET /entries
   # GET /entries.json
@@ -175,7 +175,7 @@ class EntriesController < ApplicationController
   end
 
   private
-  def find_entry
+  def find_entry_or_raise!
     @entry = find_entry_by_path || raise(ActiveRecord::RecordNotFound)
   end
 

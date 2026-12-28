@@ -71,8 +71,9 @@ module Extruded
       refute_includes response.body, "about #artist"
     end
 
-    test "a mention links to the contact's page" do
+    test "a mention links to the contact's page, which lists only entries mentioning that exact contact" do
       entry = @current_notebook.entries.create!(body: "met @ana")
+      @current_notebook.entries.create!(body: "met @anabel")
 
       html = EntryRenderer.new(entry).render_html("met @ana")
       assert_includes html, 'href="/filipamv/test-notebook/contacts/ana"'
@@ -80,6 +81,7 @@ module Extruded
       get "/filipamv/test-notebook/contacts/ana"
       assert_response :success
       assert_includes response.body, "met @ana"
+      refute_includes response.body, "met @anabel"
     end
   end
 end

@@ -34,10 +34,6 @@ class Notebook < ApplicationRecord
   # PushToGitJob and PullAllFromGit call these in the background, where no one
   # can be told about a failure, so they log it instead of raising; that also
   # keeps one failing notebook from stopping the job for the others.
-  #
-  # Without a remote there's nothing to push to or pull from, and trying
-  # creates a git repository in the notebook's folder; for a notebook
-  # imported from a folder, that's the site's own source.
   def push_to_git!
     return if remote.blank?
 

@@ -79,7 +79,7 @@ class EntryRendererTest < ActiveSupport::TestCase
 
     contact_markdown_html = @renderer.render_html(contact_markdown)
     # of note: bar is not converted,
-    # it points to the contact's page
+    # it points to the contacts page
     # .user_mention class
 
     assert_equal "<p data-sourcepos=\"1:1-1:13\"><a href=\"/filipamv/test/contacts/foo\" class=\"user-mention\">@foo</a> bar <a href=\"/filipamv/test/contacts/baz\" class=\"user-mention\">@baz</a></p>", contact_markdown_html
