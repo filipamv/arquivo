@@ -63,7 +63,13 @@ class StaticSiteReloader
     deleted = previous.keys - current.keys
 
     changed.each { |path| importer.import_file!(notebook, File.join(import_path, path)) }
-    deleted.each { |path| notebook.entries.find_by(source: path)&.destroy }
+    # skip_local_sync: the folder is the source of truth, and syncing would
+    # write into it.
+    deleted.each do |path|
+      entry = notebook.entries.find_by(source: path)
+      entry&.skip_local_sync = true
+      entry&.destroy
+    end
 
     if (changed + deleted).any? { |path| path.start_with?("stylesheets/") }
       refresh_stylesheet(notebook)
@@ -77,7 +83,7 @@ class StaticSiteReloader
     # Otherwise only a file it imports changed: compile again.
     stylesheet = notebook.entries.manifests.find_by(identifier: "stylesheets/application.css")
     if stylesheet && File.exist?(File.join(import_path, STYLESHEET_MANIFEST))
-      stylesheet.update!(body: importer.compile_stylesheet(notebook))
+      stylesheet.update!(body: importer.compile_stylesheet(notebook), skip_local_sync: true)
     end
   end
 
