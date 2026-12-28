@@ -6,6 +6,9 @@ class PipelineFilter::SubjectExtractorFilter < HTML::Pipeline::Filter
       result[:entry_subject] = subject.text.strip
       result[:entry_subject_html] = subject.to_s
       if context[:remove_subject]
+        # The newline after the heading would otherwise start the body.
+        following = subject.next_sibling
+        following.remove if following&.text? && following.text.strip.empty?
         subject.remove
       end
     end

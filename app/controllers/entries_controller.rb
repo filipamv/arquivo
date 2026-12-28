@@ -1,6 +1,4 @@
 class EntriesController < ApplicationController
-  include ServesEntries
-
   before_action :find_or_build_entry, only: [:show, :edit]
   before_action :find_entry, only: [:update, :destroy, :copy]
 
@@ -20,7 +18,7 @@ class EntriesController < ApplicationController
     else
       @title = @entry.subject
       @show_thread = params[:thread].present?
-      @renderer = EntryRenderer.new(@entry, remove_subject: current_notebook.settings.remove_subject?)
+      @renderer = EntryRenderer.new(@entry)
       @current_date = @entry.occurred_at.strftime("%Y-%m-%d")
 
       # TODO: test this in a controller kthnx
@@ -192,9 +190,10 @@ class EntriesController < ApplicationController
     raise ActiveRecord::RecordNotFound if @entry.nil? && site_request?
 
     if @entry.nil?
-      # .html is how links to pages end, not part of the identifier.
-      identifier = entry_identifier_candidates.first
-      identifier = params[:id] if params[:format] == "html"
+      # .html (or .htm) is how a link to a page ends, not part of the
+      # identifier; any other extension, as in cv.pdf, is.
+      identifier = params[:id]
+      identifier = "#{identifier}.#{params[:format]}" if params[:format] && !%w[html htm].include?(params[:format])
       @entry = current_notebook.entries.build(identifier: identifier,
                                               occurred_at: Time.current)
 
@@ -225,5 +224,41 @@ class EntriesController < ApplicationController
 
   def bookmark_params
     params.permit(:body, :url, :subject)
+  end
+
+  # Rails reads a path's last extension as its format, so /2021/post.html
+  # arrives as id "2021/post" with format "html". Links to pages end in .html
+  # (see UrlHelper), while a document entry's identifier keeps its own
+  # extension, like "cv.pdf"; so try the identifier with the format joined
+  # back on, then the identifier alone.
+  def find_entry_by_path
+    if params[:format]
+      entry = current_notebook.entries.find_by(identifier: "#{params[:id]}.#{params[:format]}")
+      return entry if entry
+    end
+
+    current_notebook.entries.find_by(identifier: params[:id])
+  end
+
+  # Serves the file's bytes at the requested path, rather than redirecting to
+  # ActiveStorage's URL, so that a site's export saves the file where the
+  # page links to it.
+  def serve_blob(blob)
+    path = blob.service.path_for(blob.key)
+    content_type = blob.content_type
+    disposition = params[:disposition]
+
+    # Taken from ActiveStorage::DiskController#serve_file @ 6.0.2.1
+    Rack::File.new(nil).serving(request, path).tap do |(status, headers, body)|
+      self.status = status
+      self.response_body = body
+
+      headers.each do |name, value|
+        response.headers[name] = value
+      end
+
+      response.headers["Content-Type"] = content_type || ActiveStorage::BaseController::DEFAULT_SEND_FILE_TYPE
+      response.headers["Content-Disposition"] = disposition || ActiveStorage::BaseController::DEFAULT_SEND_FILE_DISPOSITION
+    end
   end
 end

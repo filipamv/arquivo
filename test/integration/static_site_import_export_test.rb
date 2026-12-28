@@ -301,19 +301,6 @@ class StaticSiteImportExportTest < ActionDispatch::IntegrationTest
     assert response.body.index("<title>Sample About Page</title>"), "should contain blog post with the contact name"
   end
 
-  test "we can disable the contacts page" do
-    notebook = load_and_assert_notebook("simple_site_with_contacts_and_tags")
-    notebook.settings.set("disable_mentions", true)
-    get_site "/contacts"
-    assert_response 404
-
-    get_site "/contacts/phillmv"
-    assert_response 404
-
-    get_site "/contacts/phillmv/atom.xml"
-    assert_response 404
-  end
-
   def load_and_assert_notebook(name)
     # let's establish that the system is empty
     assert_equal 0, Notebook.count

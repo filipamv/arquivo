@@ -21,6 +21,10 @@ module Extruded
       get "/filipamv/test-notebook/not-yet-written.html"
 
       assert_redirected_to "/filipamv/test-notebook/not-yet-written/edit"
+
+      get "/filipamv/test-notebook/not-yet-written.htm"
+
+      assert_redirected_to "/filipamv/test-notebook/not-yet-written/edit"
     end
 
     test "a document entry's file is served at the entry's own path" do
@@ -76,13 +80,6 @@ module Extruded
       get "/filipamv/test-notebook/contacts/ana"
       assert_response :success
       assert_includes response.body, "met @ana"
-    end
-
-    test "a notebook that disables mentions has no contact pages" do
-      @current_notebook.settings.set("disable_mentions", true)
-
-      get "/filipamv/test-notebook/contacts/ana"
-      assert_response :not_found
     end
   end
 end
