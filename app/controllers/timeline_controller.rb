@@ -109,7 +109,7 @@ class TimelineController < ApplicationController
 
   def contact_feed
     @search_query = "@#{params[:query]}"
-    search_for_contact(@search_query)
+    find_contact_entries(params[:query])
 
     @feed_root_url = contact_url(query: params[:query], format: :html)
     @feed_id = contact_feed_url(query: params[:query])
@@ -159,13 +159,6 @@ class TimelineController < ApplicationController
     else
       Entry.for_notebook(current_notebook).notes.visible.hitherto.order(occurred_at: :desc)
     end
-  end
-
-  def search_for_contact(query)
-    search = Search.new(current_notebook)
-    @all_entries = search.find(query: query).paginate(page: params[:page])
-    @entries = @all_entries.group_by(&:occurred_date)
-    @search_tokens = search.tokens
   end
 
   # A search for "#art" matches any body containing it, "#artist" included,
