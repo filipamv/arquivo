@@ -63,8 +63,11 @@ class EntryImporter
       "kind" => entry_kind,
       "created_at" => created_at,
       "updated_at" => updated_at,
-      skip_local_sync: true
     }).slice(*Entry.accepted_attributes)
+
+    # The folder is the entry's source; syncing would write YAML (and a git
+    # repository) into it.
+    entry_attributes[:skip_local_sync] = true
 
     # handle metadata!
     metadata_keys = (parsed_file.front_matter.keys - Entry.accepted_attributes)
