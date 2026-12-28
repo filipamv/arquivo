@@ -192,7 +192,7 @@ class Entry < ApplicationRecord
   def sync_to_disk_and_git
     # globally set NOP so we can skip this from within tests
     # see `enable_local_sync` in tests
-    unless self.skip_local_sync || Rails.application.config.skip_local_sync || !parent_notebook.syncs_with_git?
+    unless self.skip_local_sync || Rails.application.config.skip_local_sync || Arquivo.static?
       SyncWithGit.new(parent_notebook).sync_entry!(self)
       PushToGitJob.perform_later(parent_notebook.id)
     end
