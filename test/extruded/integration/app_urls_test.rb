@@ -95,14 +95,5 @@ module Extruded
       assert_response :success
       assert_includes response.body, "met @ana"
     end
-
-    test "a notebook that disables mentions has no contact pages" do
-      if Arquivo.static? then return end
-
-      @current_notebook.settings.set("disable_mentions", true)
-
-      get "/filipamv/test-notebook/contacts/ana"
-      assert_response :not_found
-    end
   end
 end

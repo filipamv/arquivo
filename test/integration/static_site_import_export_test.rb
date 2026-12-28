@@ -336,24 +336,6 @@ class StaticSiteImportExportTest < ActionDispatch::IntegrationTest
     assert response.body.index("<title>Sample About Page</title>"), "should contain blog post with the contact name"
   end
 
-  test "we can disable the contacts page" do
-    if !Arquivo.static?
-      puts "Not in static mode. Try again, with STATIC_PLS=true"
-      return
-    end
-
-    notebook = load_and_assert_notebook("simple_site_with_contacts_and_tags")
-    notebook.settings.set("disable_mentions", true)
-    get "/contacts"
-    assert_response 404
-
-    get "/contacts/phillmv"
-    assert_response 404
-
-    get "/contacts/phillmv/atom.xml"
-    assert_response 404
-  end
-
   def load_and_assert_notebook(name)
     # let's establish that the system is empty
     assert_equal 0, Notebook.count

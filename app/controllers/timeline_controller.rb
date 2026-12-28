@@ -58,15 +58,11 @@ class TimelineController < ApplicationController
   end
 
   def contacts
-    return head(:not_found) if current_notebook.settings.disable_mentions?
-
     @title = "Contacts"
     @contacts = current_notebook.contacts.order(:name)
   end
 
   def contact
-    return head(:not_found) if current_notebook.settings.disable_mentions?
-
     @search_query = "@#{params[:query]}"
     @title = @search_query
     @all_entries = Search.new(current_notebook).find(query: @search_query).paginate(page: params[:page])
