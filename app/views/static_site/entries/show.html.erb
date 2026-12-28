@@ -15,7 +15,7 @@
       </a>
     </entry-subject>
     <entry-body class="markdown-body">
-      <%= @renderer.to_html2 %>
+      <%= @renderer.to_html2(remove_subject: true) %>
     </entry-body>
     </entry-container>
   </entry>
