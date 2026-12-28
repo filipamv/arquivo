@@ -310,8 +310,9 @@ Tests, under `test/extruded/`:
 - [x] Hashtags, mentions and wiki links point to the same paths in the app
       and the preview; links to entries end in `.html`; the app still serves
       a document entry such as `foo.pdf`.
-- [x] Changing an entry in a notebook with an `import_path` writes no YAML
-      and makes no commit.
+- [x] Importing, reloading or pulling a site's folder writes nothing into
+      the folder. (Replaces "changing an entry in a notebook with an
+      `import_path` writes no YAML"; see Decisions, 2026-12-28.)
 - [x] The live reload tests from
       `plans/2026-12-26-add-live-reloading-to-the-static-preview` pass on the
       preview host.
@@ -422,7 +423,8 @@ By hand:
 - **2026-12-27** Feeds, `/archive` and `/hidden_entries` arrived in layer 3,
   not 2, with the site's templates and the preview's `default_url_options`.
 - **2026-12-27** Unless set, `remove_subject` follows whether the notebook
-  was imported from a folder.
+  was imported from a folder. *Superseded 2026-12-28: `remove_subject` is no
+  longer a notebook setting.*
 - **2026-12-27** An export doesn't render feeds with an empty link prefix,
   as Design says: that missed the links the hashtag and mention filters
   generate. Instead an after_action on export requests rewrites the
@@ -467,3 +469,38 @@ By hand:
 - **2026-12-27** `bin/start-static server` keeps its pid file inside its
   container, as `build` already did; the checkout's `tmp/pids` belongs to the
   development server.
+- **2026-12-28** No subject setting. okayfail.com's posts predate Arquivo
+  (Middleman conventions) and keep their titles in front matter, which is
+  why static mode kept a given subject; their layout prints it as a linked
+  `<h1>`, the permalink. Instead, a site keeps its title as the body's first
+  heading, from which the app's rule derives the subject, and a template
+  that prints the title itself leaves the heading out of the body with
+  `to_html("body", remove_subject: true)`. `remove_subject` stops being a
+  notebook setting because it depends on the layout (okayfail.com's post
+  layout leaves the heading out, its garden layout keeps it), and
+  `Entry#set_subject` keeps the app's rule everywhere. Feeds also leave the
+  title heading out, so readers don't show it twice, and removing the
+  heading removes the newline after it. okayfail.com and the fixture subset
+  moved their titles into their bodies. Checked against okayfail.com:
+  `master` built by arquivo's `master`, against the migrated posts built by
+  this work, gives the same files, and with `data-sourcepos` stripped
+  (line numbers in a migrated post move down two) differs only in the
+  feeds' title headings, links wget can't fetch, and the stray `.olderb`
+  files.
+- **2026-12-28** A notebook imported from a folder syncs like any other:
+  `imported_from_folder?` is gone, accepting the risk of accidentally
+  editing such a notebook, a transitional problem until notebooks are
+  markdown files. Removing it showed that the import itself wrote into the
+  site's folder: `EntryImporter` dropped `skip_local_sync` when slicing an
+  entry's attributes, and the stylesheet compile and the live reload's
+  deletions saved or destroyed entries without it. Each now opts out, and a
+  test imports, reloads and pulls a site folder and checks that it's
+  untouched. Pushing and pulling skip a notebook without a remote: a pull
+  of such a notebook created a git repository in its folder before failing.
+- **2026-12-28** Contact pages and feeds go through the contacts
+  association, as tag pages go through tags, since a search for `@ana` also
+  finds `@anabel`. They exist whatever `disable_mentions` says: that setting
+  only tells the renderer not to link mentions.
+- **2026-12-28** Smaller changes from review: a link ending in `.htm`
+  counts as a page link like `.html`; entry lookup and file serving live in
+  `EntriesController`, since the static controller that shared them is gone.
