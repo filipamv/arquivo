@@ -6,7 +6,7 @@ require 'html/pipeline'
 # those links with the notebook's name-with-owner path (its nwo prefix), so
 # that they work in both; a site's
 # export saves the site from that path and gets them back as they were (see
-# ApplicationController#publish_absolute_urls). Static mode serves sites at
+# ExportUrlRewriter). Static mode serves sites at
 # the root, so it leaves links alone.
 class PipelineFilter::NwoPrefixFilter < HTML::Pipeline::Filter
   ATTRIBUTES = {

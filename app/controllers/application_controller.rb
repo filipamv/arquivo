@@ -3,7 +3,7 @@ class ApplicationController < ActionController::Base
   before_action :current_notebook, :current_nwo, :check_imports, :resync_with_remotes
   before_action :live_reload_notebook, :prepend_site_views, if: :preview_request?
   around_action :set_time_zone
-  after_action :publish_absolute_urls, if: :export_request?
+  after_action :strip_nwo_prefixes_for_export, if: :export_request?
   helper_method :preview_request?, :export_request?, :site_root
 
   # A request on the preview host shows the notebook as its site: with the
@@ -55,26 +55,14 @@ class ApplicationController < ActionController::Base
     end
   end
 
-  # An export saves the site from its notebook's path, and wget makes the
-  # links in pages relative to it. What wget leaves alone keeps the
-  # notebook's path, but the published site starts at its root, so that
-  # path comes out of:
-  # - absolute URLs, such as feeds' links and og:image (the published host,
-  #   then the notebook's path);
-  # - root-relative links in feeds, which wget doesn't rewrite.
-  def publish_absolute_urls
+  def strip_nwo_prefixes_for_export
     # Files are served as they are (see EntriesController#serve_blob), streamed.
     return if response_body.is_a?(Rack::Files::Iterator)
     return unless response.media_type.to_s.match?(/html|xml/)
 
-    site_url = timeline_url.chomp("/")
-    published_root = URI.join(site_url, "/").to_s
-    body = response.body.gsub(%r{#{Regexp.escape(site_url)}(?:/|(?=["'<\s&]))}, published_root)
-    if response.media_type.to_s.include?("xml")
-      # Wherever a URL starts: after a quote, or after a comma or space as in
-      # srcset.
-      body = body.gsub(%r{(?<=["'\s,])#{Regexp.escape(site_root)}}, "/")
-    end
+    rewriter = ExportUrlRewriter.new(site_url: timeline_url, nwo_prefix: site_root)
+    response.body = rewriter.strip_nwo_prefixes(response.body, response.media_type.to_s)
+  end
     response.body = body
   end
 
