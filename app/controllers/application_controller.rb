@@ -1,23 +1,23 @@
 class ApplicationController < ActionController::Base
   include UrlHelper
   before_action :current_notebook, :current_nwo, :check_imports, :resync_with_remotes
-  before_action :live_reload_notebook, :prepend_site_views, if: :site_request?
+  before_action :live_reload_notebook, :prepend_site_views, if: :preview_request?
   around_action :set_time_zone
   after_action :publish_absolute_urls, if: :export_request?
-  helper_method :site_request?, :export_request?, :site_root, :prefix_root_links
+  helper_method :preview_request?, :export_request?, :site_root, :prefix_root_links
 
   # A request on the preview host shows the notebook as its site: with the
   # site's templates, read-only. The same paths on the app's host show the
   # app. This is consulted only here, in EntriesController (a missing entry
   # is a 404 rather than an invitation to write it) and in
   # TimelineController#timeline_entries.
-  def site_request?
+  def preview_request?
     request.host == Arquivo.preview_host
   end
 
   # A site's export crawls its preview with this header (see bin/start-static).
   def export_request?
-    site_request? && request.headers["X-Arquivo-Export"].present?
+    preview_request? && request.headers["X-Arquivo-Export"].present?
   end
 
   # Where a site's pages start. Sites' templates link to their root through
@@ -45,7 +45,7 @@ class ApplicationController < ActionController::Base
   private
 
   def default_url_options
-    if site_request? && current_notebook
+    if preview_request? && current_notebook
       # Sites' templates call route helpers with positional arguments, such
       # as tag_feed_path("art"), which only fill :query if :owner and
       # :notebook are already given.
@@ -92,7 +92,7 @@ class ApplicationController < ActionController::Base
   # search) are served on the preview too, which is fine with one trusted
   # user and must be revisited before Arquivo has untrusted users.
   def reject_on_preview
-    head :not_found if site_request?
+    head :not_found if preview_request?
   end
 
   # While previewing, bring a notebook imported from a folder up to date with
@@ -114,7 +114,7 @@ class ApplicationController < ActionController::Base
   end
 
   def check_imports
-    return if site_request?
+    return if preview_request?
 
     # don't do this too often?
     # feels silly to run the sql query on EVERY request, you know?
@@ -128,7 +128,7 @@ class ApplicationController < ActionController::Base
   end
 
   def resync_with_remotes
-    return if site_request?
+    return if preview_request?
 
     last_checked_at = session[:synced_remotes_at]
     if last_checked_at.nil? || last_checked_at < 15.minutes.ago
@@ -148,7 +148,7 @@ class ApplicationController < ActionController::Base
   # Sites render in their own time zone (.site/config.yaml's time_zone),
   # UTC unless set, as static mode does; the app in the user's.
   def set_time_zone(&block)
-    zone = site_request? ? (current_notebook&.settings&.get(:time_zone) || "UTC") : User.tz
+    zone = preview_request? ? (current_notebook&.settings&.get(:time_zone) || "UTC") : User.tz
     Time.use_zone(zone, &block)
   end
 

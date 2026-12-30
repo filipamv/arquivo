@@ -155,7 +155,7 @@ class TimelineController < ApplicationController
   # otherwise. Kept apart for now until it's decided what a timeline lists;
   # see plans/2026-12-27-replace-static-mode-with-a-site-preview.
   def timeline_entries
-    if site_request?
+    if preview_request?
       current_notebook.entries.visible.order(occurred_at: :desc)
     else
       Entry.for_notebook(current_notebook).notes.visible.hitherto.order(occurred_at: :desc)

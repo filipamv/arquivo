@@ -188,7 +188,7 @@ class EntriesController < ApplicationController
     @entry = find_entry_by_path
 
     # A site's reader can't write the entry a link names.
-    raise ActiveRecord::RecordNotFound if @entry.nil? && site_request?
+    raise ActiveRecord::RecordNotFound if @entry.nil? && preview_request?
 
     if @entry.nil?
       # .html (or .htm) is how a link to a page ends, not part of the
