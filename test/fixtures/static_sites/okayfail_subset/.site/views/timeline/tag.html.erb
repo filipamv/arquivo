@@ -16,7 +16,7 @@
       <li class="article">
         <h3><%= link_to article.subject, article %></h3>
         <% if article.summary.present? %>
-          <p><%= article.summary.html_safe %></p>
+          <p><%= add_nwo_prefixes(article.summary) %></p>
         <% end %>
         <h5 class="date"><%= article.occurred_at.strftime('%B %-d, %Y') %> <% if article.tags.any? %>| <%= article.tags.pluck(:name).map { |s| link_to(s, tag_path(query: s.gsub("#", ""))).html_safe }.join(", ").html_safe %><% end %></h5>
       </li>

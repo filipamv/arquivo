@@ -63,4 +63,5 @@ Rails.application.configure do
   config.hosts << "www.example.com"
   config.hosts << "example.com"
   config.hosts << "localhost"
+  config.hosts << Arquivo.preview_host
 end

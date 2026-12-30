@@ -1,4 +1,5 @@
 class NotebooksController < ApplicationController
+  before_action :reject_on_preview, only: [:create, :update, :generate_key, :connect]
   skip_before_action :current_notebook, :current_nwo, :check_imports, :resync_with_remotes, only: [:new, :create, :update]
 
   def new

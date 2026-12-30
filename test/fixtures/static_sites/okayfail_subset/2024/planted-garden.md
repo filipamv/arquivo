@@ -1,8 +1,8 @@
 ---
 layout: post
-subject: "I've planted a garden 👩‍🌾🪴🪻"
 occurred_at: 2024-03-24
 ---
+# I've planted a garden 👩‍🌾🪴🪻
 
 I'm adding a [garden section](/garden.html) to this website,[^garden] in the hope that I am able to make something interesting bloom.
 

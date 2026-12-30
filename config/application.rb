@@ -51,6 +51,12 @@ module Arquivo
   def self.static?
     ENV["STATIC_PLS"]
   end
+
+  # Requests to this host show notebooks as their sites, read-only; see
+  # ApplicationController#site_request?.
+  def self.preview_host
+    ENV["ARQUIVO_PREVIEW_HOST"].presence || "preview.arquivo.localhost"
+  end
 end
 
 module Rails::ConsoleMethods

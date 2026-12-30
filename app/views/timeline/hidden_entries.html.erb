@@ -1,0 +1,10 @@
+<%= render partial: "shared/sidebar" %>
+<div class="content-container">
+  <h2 class="pt-4 pb-2">Hidden entries</h2>
+  <ul class="list-style-none">
+    <% @entries.each do |entry| %>
+      <li><%= link_to entry.identifier, entry_path(entry) %></li>
+    <% end %>
+  </ul>
+  <%= will_paginate @entries, class: "pagination mt-4 mb-4" %>
+</div>

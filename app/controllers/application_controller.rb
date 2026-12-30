@@ -1,11 +1,96 @@
 class ApplicationController < ActionController::Base
   include UrlHelper
   before_action :current_notebook, :current_nwo, :check_imports, :resync_with_remotes
+  before_action :live_reload_notebook, :prepend_site_views, if: :preview_request?
   around_action :set_time_zone
+  after_action :strip_nwo_prefixes_for_export, if: :export_request?
+  helper_method :preview_request?, :export_request?, :site_root
+
+  # A request on the preview host shows the notebook as its site: with the
+  # site's templates, read-only. The same paths on the app's host show the
+  # app. Besides this controller's preview handling, it's consulted in
+  # reject_on_preview and in EntriesController (a missing entry is a 404
+  # rather than an invitation to write it).
+  def preview_request?
+    request.host == Arquivo.preview_host
+  end
+
+  # A site's export crawls its preview with this header (see bin/start-static).
+  def export_request?
+    preview_request? && request.headers["X-Arquivo-Export"].present?
+  end
+
+  # Where a site's pages start. Sites' templates link to their root through
+  # this rather than "/", because the preview serves a site under its
+  # notebook's path. Static mode serves a site at the root.
+  def site_root
+    if Arquivo.static?
+      "/"
+    else
+      "/#{current_notebook.owner}/#{current_notebook}/"
+    end
+  end
 
   private
 
+  def default_url_options
+    if preview_request? && current_notebook
+      # Sites' templates call route helpers with positional arguments, such
+      # as tag_feed_path("art"), which only fill :query if :owner and
+      # :notebook are already given.
+      options = { owner: current_notebook.owner.to_s, notebook: current_notebook.to_s }
+
+      # Absolute URLs (feeds, og:image) in an export point at the published
+      # site; :site settings come from .site/config.yaml. The port is passed
+      # so that Rails doesn't take the request's.
+      if export_request?
+        options.merge!(host: current_notebook.settings.get(:host), port: current_notebook.settings.get(:port))
+      end
+
+      options
+    else
+      {}
+    end
+  end
+
+  def strip_nwo_prefixes_for_export
+    # Files are served as they are (see EntriesController#serve_blob), streamed.
+    return if response_body.is_a?(Rack::Files::Iterator)
+    return unless response.media_type.to_s.match?(/html|xml/)
+
+    rewriter = ExportUrlRewriter.new(site_url: timeline_url, nwo_prefix: site_root)
+    response.body = rewriter.strip_nwo_prefixes(response.body, response.media_type.to_s)
+  end
+
+  # The preview shows notebooks read-only: controllers reject their writing
+  # actions there. Not a security boundary: other app pages (settings,
+  # search) are served on the preview too, which is fine with one trusted
+  # user and must be revisited before Arquivo has untrusted users.
+  def reject_on_preview
+    head :not_found if preview_request?
+  end
+
+  # While previewing, bring a notebook imported from a folder up to date with
+  # the folder before each request, so edits show on the next refresh. An
+  # export imports the folder once, before it crawls.
+  def live_reload_notebook
+    if current_notebook&.import_path && !export_request?
+      StaticSiteReloader.refresh!(current_notebook.import_path)
+    end
+  end
+
+  # Arquivo's default site templates live in app/views/static_site, and a
+  # notebook's own in its .site/views; both take precedence over the app's.
+  def prepend_site_views
+    prepend_view_path File.join(Rails.root, "app/views/static_site")
+    if current_notebook&.import_path
+      prepend_view_path File.join(current_notebook.import_path, ".site/views")
+    end
+  end
+
   def check_imports
+    return if preview_request?
+
     # don't do this too often?
     # feels silly to run the sql query on EVERY request, you know?
     last_checked_at = session[:checked_imports_at]
@@ -18,6 +103,8 @@ class ApplicationController < ActionController::Base
   end
 
   def resync_with_remotes
+    return if preview_request?
+
     last_checked_at = session[:synced_remotes_at]
     if last_checked_at.nil? || last_checked_at < 15.minutes.ago
       PullAllFromGit.perform_later unless Arquivo.static?
@@ -33,8 +120,11 @@ class ApplicationController < ActionController::Base
   #   end
   # end
 
+  # Sites render in their own time zone (.site/config.yaml's time_zone),
+  # UTC unless set, as static mode does; the app in the user's.
   def set_time_zone(&block)
-    Time.use_zone(User.tz, &block)
+    zone = preview_request? ? (current_notebook&.settings&.get(:time_zone) || "UTC") : User.tz
+    Time.use_zone(zone, &block)
   end
 
   def current_user
@@ -73,5 +163,7 @@ class ApplicationController < ActionController::Base
     else
       @current_notebook = nil
     end
+
+    @current_notebook
   end
 end

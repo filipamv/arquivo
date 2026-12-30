@@ -1,6 +1,7 @@
 class EntriesController < ApplicationController
+  before_action :reject_on_preview, only: [:save_bookmark, :create_or_update, :create, :update, :destroy, :copy]
   before_action :find_or_build_entry, only: [:show, :edit]
-  before_action :find_entry_or_raise!, only: [:update, :destroy, :files, :copy]
+  before_action :find_entry_or_raise!, only: [:update, :destroy, :copy]
 
   # GET /entries
   # GET /entries.json
@@ -157,8 +158,15 @@ class EntriesController < ApplicationController
     end
   end
 
+  # Files are fetched in two different ways:
+  # - the app's, where a file is an attachment on an entry;
+  # - the ad-hoc markdown way, where each file is an entry of kind document.
+  # The ad-hoc markdown way reaches this method when a document's path has a
+  # files/ folder in it (2024/post/files/photo.jpg).
   def files
-    serve_blob(@entry.files.blobs.find_by!(filename: params[:filename]))
+    blob = find_entry_by_path&.files&.blobs&.find_by(filename: params[:filename])
+    blob ||= current_notebook.entries.documents.find_by!(identifier: "#{params[:id]}/files/#{params[:filename]}").files.blobs.first
+    serve_blob(blob)
   end
 
   def copy
@@ -180,6 +188,9 @@ class EntriesController < ApplicationController
   # rendered in red; clicking on the red link lets you fill in the entry.
   def find_or_build_entry
     @entry = find_entry_by_path
+
+    # A site's reader can't write the entry a link names.
+    raise ActiveRecord::RecordNotFound if @entry.nil? && preview_request?
 
     if @entry.nil?
       # .html (or .htm) is how a link to a page ends, not part of the

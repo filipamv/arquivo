@@ -4,7 +4,7 @@
 <container>
 <div class="one-column">
   <div class="header">
-    <h1 class="logotype"><a href="/" style="color: inherit">Filipa Mendonça-Vieira</a></h1>
+    <h1 class="logotype"><a href="<%= site_root %>" style="color: inherit">Filipa Mendonça-Vieira</a></h1>
     <p>Perfect and upright, eschews evil.</p>
 
   </div>
@@ -19,7 +19,7 @@
       <li>
         <h3><%= link_to article.subject, article %></h3>
         <h5><%= article.occurred_at.strftime('%B %-d, %Y') %></h5>
-        <p><%= article.summary&.html_safe %></p>
+        <p><%= add_nwo_prefixes(article.summary) %></p>
       </li>
     <% end %>
   </ol>

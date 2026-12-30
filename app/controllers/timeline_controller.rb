@@ -1,4 +1,5 @@
 class TimelineController < ApplicationController
+  before_action :reject_on_preview, only: [:save_search, :delete_saved_search]
   def redirect_to_notebook
     notebook = current_notebook || current_user.notebooks.first
 
@@ -12,12 +13,36 @@ class TimelineController < ApplicationController
   def index
     @title = "Timeline"
 
-    @all_entries = Entry.for_notebook(current_notebook).notes.visible.hitherto.
-      order(occurred_at: :desc).paginate(page: params[:page])
+    @all_entries = current_notebook.entries.visible.order(occurred_at: :desc).paginate(page: params[:page])
 
     @entries = @all_entries.group_by do |e|
       e.occurred_date
     end
+
+    # Sites' timeline templates show this entry, when there is one.
+    @colophon = current_notebook.entries.find_by(identifier: "colophon")
+  end
+
+  def archive
+    @title = "Archive"
+    @all_entries = current_notebook.entries.visible.order(occurred_at: :desc).paginate(page: params[:page])
+    @entries = @all_entries.group_by(&:occurred_date)
+  end
+
+  def feed
+    @all_entries = current_notebook.entries.visible.order(occurred_at: :desc).limit(10)
+
+    @feed_root_url = timeline_url
+    @feed_id = timeline_feed_url
+    @feed_title = current_notebook.settings.get(:title)
+    @feed_updated_at = @all_entries.first&.occurred_at
+    @author_name = current_notebook.settings.get(:author_name)
+
+    render :atom
+  end
+
+  def hidden_entries
+    @entries = current_notebook.entries.hidden.order(occurred_at: :asc).paginate(page: params[:page])
   end
 
   def search
@@ -58,6 +83,19 @@ class TimelineController < ApplicationController
     @has_todo = false
   end
 
+  def tag_feed
+    @search_query = "##{params[:query]}"
+    find_tagged_entries(@search_query)
+
+    @feed_root_url = tag_url(query: params[:query], format: :html)
+    @feed_id = tag_feed_url(query: params[:query])
+    @feed_title = current_notebook.settings.get(:title) + " (feed for #{@search_query})"
+    @feed_updated_at = @all_entries.first&.occurred_at
+    @author_name = current_notebook.settings.get(:author_name)
+
+    render :atom
+  end
+
   def contacts
     @title = "Contacts"
     @contacts = current_notebook.contacts.order(:name)
@@ -67,6 +105,20 @@ class TimelineController < ApplicationController
     @search_query = "@#{params[:query]}"
     @title = @search_query
     find_contact_entries(params[:query])
+    @has_todo = false
+  end
+
+  def contact_feed
+    @search_query = "@#{params[:query]}"
+    find_contact_entries(params[:query])
+
+    @feed_root_url = contact_url(query: params[:query], format: :html)
+    @feed_id = contact_feed_url(query: params[:query])
+    @feed_title = current_notebook.settings.get(:title) + " (feed for #{@search_query})"
+    @feed_updated_at = @all_entries.first&.occurred_at
+    @author_name = current_notebook.settings.get(:author_name)
+
+    render :atom
   end
 
   def save_search
