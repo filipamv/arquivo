@@ -515,3 +515,10 @@ By hand:
   ending the stopgap in Discussion; the app's timelines now also show
   calendar events, bookmarks and future-dated entries.
 - **2026-12-30** `site_request?` is now `preview_request?`.
+- **2026-12-30** Names, to make who does what clear: `LinkRelativizer` is
+  now `PipelineFilter::NwoPrefixFilter` (it adds a notebook's nwo prefix to
+  root-relative links on every render); `prefix_root_links` is now
+  `SiteHelper#add_nwo_prefixes`; and the export's rewriting lives in
+  `ExportUrlRewriter#strip_nwo_prefixes`, the one place that strips the
+  prefix from what wget leaves alone (absolute URLs, feeds), and the
+  place to grow an export inside Arquivo that replaces wget.
