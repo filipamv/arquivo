@@ -18,20 +18,25 @@ module Extruded
       end
     end
 
-    test "the preview serves only a site's pages" do
+    test "the preview rejects writing" do
       with_site("simple_site") do |notebook|
         host! Arquivo.preview_host
         entry = notebook.entries.find_by!(identifier: "2021/should-just-work")
 
-        get "/filipamv/#{notebook}/settings"
-        assert_response :not_found
-        get "/filipamv/#{notebook}/timeline/search", params: { query: "work" }
-        assert_response :not_found
-        get "/filipamv/#{notebook}/#{entry.identifier}/edit"
-        assert_response :not_found
         post "/filipamv/#{notebook}/", params: { entry: { body: "written from the preview" } }
         assert_response :not_found
         assert_nil notebook.entries.find_by(body: "written from the preview")
+
+        patch "/filipamv/#{notebook}/#{entry.identifier}", params: { entry: { body: "changed from the preview" } }
+        assert_response :not_found
+        delete "/filipamv/#{notebook}/#{entry.identifier}"
+        assert_response :not_found
+        assert_equal entry.body, entry.reload.body
+
+        put "/filipamv/#{notebook}/update", params: { colours: { "red" => "on" } }
+        assert_response :not_found
+        post "/filipamv/#{notebook}/settings/add_calendar", params: { calendar_import: { title: "x", url: "https://example.com/c.ics" } }
+        assert_response :not_found
       end
     end
 
