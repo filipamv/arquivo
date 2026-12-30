@@ -1,10 +1,10 @@
 require "json"
 
-# Keeps a static site's notebook in step with its input folder: imports the
-# files added or changed since the last refresh, and destroys the entries of
-# files that were deleted. The first refresh, with nothing recorded yet,
-# imports the whole folder. Run by `rake static:refresh`, and before every
-# request while previewing (see StaticSite::StaticSiteController).
+# Keeps a site's notebook in step with its input folder: imports the files
+# added or changed since the last refresh, and destroys the entries of files
+# that were deleted. The first refresh, with nothing recorded yet, imports
+# the whole folder. Run by `rake static:refresh`, and before every request on
+# the site preview (see ApplicationController#live_reload_notebook).
 class StaticSiteReloader
   STYLESHEET_MANIFEST = "stylesheets/application.css.scss"
 

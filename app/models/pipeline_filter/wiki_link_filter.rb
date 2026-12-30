@@ -39,11 +39,7 @@ class PipelineFilter::WikiLinkFilter < HTML::Pipeline::Filter
       link_identifier = link.strip.gsub(/\s+/, @space_replacement)
 
       if linked_entry = notebook.entries.where(identifier: link_identifier).or(notebook.entries.where(url: link)).first
-        if Arquivo.static?
-          entry_path = Rails.application.routes.url_helpers.entry_path(linked_entry)
-        else
-          entry_path = Rails.application.routes.url_helpers.entry_path(linked_entry, owner: notebook.owner, notebook: notebook)
-        end
+        entry_path = Rails.application.routes.url_helpers.entry_path(linked_entry, owner: notebook.owner, notebook: notebook)
 
         "<a href=\"#{entry_path}\" data-wikify=\"#{linked_entry.identifier}\">#{to_description(desc || linked_entry.subject || link)}</a>"
       else

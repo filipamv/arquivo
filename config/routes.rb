@@ -1,59 +1,4 @@
 Rails.application.routes.draw do
-  if Arquivo.static?
-    # This set of routes is used exclusively in 'static' mode, which allows us
-    # to generate static versions of the notebook's content. in order to make it
-    # play nicely, i have largely duplicated & augmented the main app's set of routes
-    #
-    # of key interest:
-    # - can't use ?param=value when storing to flat files, so those routes have been changed
-    # - extensive hack around ActiveStorage route prefixes
-    # - naturally, these routes define forbidden Entry identifiers, but that is not yet enforced
-    get '/calendar', to: "static_site/calendar#monthly", as: :calendar
-    get '/calendar/weekly', to: "static_site/calendar#weekly", as: :calendar_weekly
-    get '/calendar/daily/(:date)', to: "static_site/calendar#daily", as: :calendar_daily
-
-    # TODO: paginate
-    get '/tags/', to: "static_site/timeline#tags", as: :tags
-    get '/tags/:query', to: "static_site/timeline#tag", as: :tag
-    get '/tags/:query/atom.xml', to: "static_site/timeline#tag_feed", as: :tag_feed
-    get '/contacts/', to: "static_site/timeline#contacts", as: :contacts
-    get '/contacts/:query', to: "static_site/timeline#contact", as: :contact
-    get '/contacts/:query/atom.xml', to: "static_site/timeline#contact_feed", as: :contact_feed
-
-    get '/archive/', to: "static_site/timeline#archive", as: :archive
-    get '/archive/page/:page', to: "static_site/timeline#archive"
-    get '/page/:page', to: "static_site/timeline#index"
-
-    # used for downloading any entries marked as hidden, and which are not linked
-    # to from anywhere else in the site.
-    get '/hidden_entries/', to: "static_site/timeline#hidden_entries"
-    get '/hidden_entries/:page', to: "static_site/timeline#hidden_entries"
-
-    # this is a hack to preserve routing of previous attached files
-    # whose url will refer /owner/notebook/identifier/files/filename
-    # i.e. in normal mode when I attach a file the generated url will look like
-    # the above, and that is what will get inserted into the text.
-    # When the Entry gets rendered in static mode, we want to be able to serve
-    # that URL all the same.
-    scope ':owner' do
-      # lambda used exclusively to handle ActiveStorage urls while mounting the whole app
-      # on a /user subdirectory, cos we've defined the ActiveStorage route prefix to be
-      # /user/_/
-      scope ':notebook', constraints: lambda { |req| req.path.split("/")[2] != "_" } do
-        get "/*id/files/:filename", to: "entries#files", as: :files_entry, constraints: { filename: /[^\/]+/ }
-      end
-    end
-
-    get '/atom.xml', to: 'static_site/timeline#feed', as: :timeline_feed
-    get '/', to: "static_site/timeline#index", as: :timeline
-
-    get "/*id/thread", to: "static_site/entries#show", defaults: { thread: true }, as: :threaded_entry
-    get "/*id", to: "static_site/entries#show", as: :entry, constraints: lambda { |req| req.path.split("/")[2] != "_" }
-
-    # only here to keep the UrlHelper ticking
-    get "/settings", to: "settings#index", as: :settings
-    get "/*id/edit", to: "entries#edit", as: :edit_entry
-  else # END STATIC MODE
 
   resources :notebooks
   # lambda used exclusively to handle ActiveStorage urls
@@ -143,7 +88,6 @@ Rails.application.routes.draw do
 
   root to: "timeline#redirect_to_notebook"
   get ":owner", to: "timeline#redirect_to_notebook"
-  end
 
   # For details on the DSL available within this file, see https://guides.rubyonrails.org/routing.html
 end

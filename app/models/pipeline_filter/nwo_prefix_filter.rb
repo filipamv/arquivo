@@ -4,10 +4,8 @@ require 'html/pipeline'
 # /img/photo.jpg), but Arquivo serves a notebook's pages under
 # /:owner/:notebook, in the app and in the site preview alike. This prefixes
 # those links with the notebook's name-with-owner path (its nwo prefix), so
-# that they work in both; a site's
-# export saves the site from that path and gets them back as they were (see
-# ExportUrlRewriter). Static mode serves sites at
-# the root, so it leaves links alone.
+# that they work in both; a site's export saves the site from that path and
+# gets them back as they were (see ExportUrlRewriter).
 class PipelineFilter::NwoPrefixFilter < HTML::Pipeline::Filter
   ATTRIBUTES = {
     "a" => ["href"],
@@ -25,8 +23,6 @@ class PipelineFilter::NwoPrefixFilter < HTML::Pipeline::Filter
   }.freeze
 
   def call
-    return doc if Arquivo.static?
-
     prefix = notebook_prefix
     return doc if prefix.nil?
 

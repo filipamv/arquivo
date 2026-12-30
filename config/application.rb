@@ -48,10 +48,6 @@ module Arquivo
     @logger ||= Logger.new(File.join(Rails.root, "log", "arquivo.log"))
   end
 
-  def self.static?
-    ENV["STATIC_PLS"]
-  end
-
   # Requests to this host show notebooks as their sites, read-only; see
   # ApplicationController#site_request?.
   def self.preview_host

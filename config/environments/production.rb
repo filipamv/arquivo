@@ -4,9 +4,6 @@ Rails.application.configure do
   config.hosts << "arquivo.io"
   config.hosts << "arquivo.localhost"
   config.hosts << Arquivo.preview_host
-  if Arquivo.static?
-    config.hosts << "localhost"
-  end
 
   config.active_record.sqlite3_production_warning=false
 

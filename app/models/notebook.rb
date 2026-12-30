@@ -37,7 +37,7 @@ class Notebook < ApplicationRecord
   def push_to_git!
     return if remote.blank?
 
-    SyncWithGit.new(self).push! unless Arquivo.static?
+    SyncWithGit.new(self).push!
   rescue SyncWithGit::Error => e
     Arquivo.logger.error "Pushing the #{name} notebook failed: #{e.message}"
   end
@@ -45,13 +45,13 @@ class Notebook < ApplicationRecord
   def pull_from_git!
     return if remote.blank?
 
-    SyncWithGit.new(self).pull! unless Arquivo.static?
+    SyncWithGit.new(self).pull!
   rescue SyncWithGit::Error => e
     Arquivo.logger.error "Pulling the #{name} notebook failed: #{e.message}"
   end
 
   def sync_git_settings!
-    SyncWithGit.new(self).setup_git_remote_and_key! unless Arquivo.static?
+    SyncWithGit.new(self).setup_git_remote_and_key!
   end
 
   def identity(arquivo_path = nil)
@@ -148,7 +148,7 @@ class Notebook < ApplicationRecord
   end
 
   def syncs_to_disk?
-    !(skip_local_sync || Rails.application.config.skip_local_sync || Arquivo.static?)
+    !(skip_local_sync || Rails.application.config.skip_local_sync)
   end
 
   # Notebooks created before keys were generated here get theirs from the

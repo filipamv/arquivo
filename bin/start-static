@@ -2,8 +2,9 @@
 
 set -euo pipefail
 
-# Runs Arquivo in static mode against a folder of notes, to build or preview
-# a static site. DATA_FOLDER and ARQUIVO_PORT override the defaults below.
+# Imports a folder of notes into a notebook, then previews it as a site or
+# builds the site by crawling that preview. DATA_FOLDER, ARQUIVO_PORT and
+# ARQUIVO_PREVIEW_HOST override the defaults below.
 source "$(dirname "${BASH_SOURCE[0]}")/helpers/development.sh"
 
 usage() {
@@ -22,8 +23,8 @@ case "$1" in
     ./bin/rails static:import
     PIDFILE=/tmp/server.pid ./bin/rails server -d
     ./bin/rails static:generate') ;;
-  # The server imports what changed in the input folder before each request.
-  server) COMMAND=(bash -c './bin/rails static:refresh && STATIC_RELOAD=1 exec ./bin/rails server') ;;
+  # The preview imports what changed in the input folder before each request.
+  server) COMMAND=(bash -c './bin/rails static:refresh && PIDFILE=/tmp/server.pid exec ./bin/rails server') ;;
   console) COMMAND=(bash) ;;
   *) usage ;;
 esac
@@ -39,11 +40,14 @@ DEVELOPMENT_DATA_FOLDER="${DATA_FOLDER:-$DEVELOPMENT_PROJECT_FOLDER/tmp/static-d
 mkdir -p "$DEVELOPMENT_DATA_FOLDER"
 DEVELOPMENT_DATA_FOLDER="$(realpath "$DEVELOPMENT_DATA_FOLDER")"
 STATIC_PORT="${ARQUIVO_PORT:-3001}"
+PREVIEW_HOST="${ARQUIVO_PREVIEW_HOST:-preview.arquivo.localhost}"
 
 prepare_development_container
 
 exec docker run "${DEVELOPMENT_DOCKER_ARGS[@]}" \
-  --env STATIC_PLS=1 \
+  --env "ARQUIVO_PREVIEW_HOST=$PREVIEW_HOST" \
+  --env "PREVIEW_PORT=$STATIC_PORT" \
+  --add-host "$PREVIEW_HOST:127.0.0.1" \
   --mount "type=bind,source=$INPUT_FOLDER,target=/static-input" \
   --mount "type=bind,source=$OUTPUT_FOLDER,target=/output" \
   --publish "127.0.0.1:$STATIC_PORT:3000" \

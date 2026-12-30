@@ -22,13 +22,9 @@ class ApplicationController < ActionController::Base
 
   # Where a site's pages start. Sites' templates link to their root through
   # this rather than "/", because the preview serves a site under its
-  # notebook's path. Static mode serves a site at the root.
+  # notebook's path.
   def site_root
-    if Arquivo.static?
-      "/"
-    else
-      "/#{current_notebook.owner}/#{current_notebook}/"
-    end
+    "/#{current_notebook.owner}/#{current_notebook}/"
   end
 
   private
@@ -107,7 +103,7 @@ class ApplicationController < ActionController::Base
 
     last_checked_at = session[:synced_remotes_at]
     if last_checked_at.nil? || last_checked_at < 15.minutes.ago
-      PullAllFromGit.perform_later unless Arquivo.static?
+      PullAllFromGit.perform_later
     end
     session[:synced_remotes_at] = Time.current
   end
@@ -150,12 +146,7 @@ class ApplicationController < ActionController::Base
 
     # remember the last notebook we were on, so we can redirect to it
     # if we're visiting the root route
-    notebook_name = nil
-    if Arquivo.static?
-      notebook_name = ENV["notebook_name"] || Notebook.first.name
-    else
-      notebook_name = ENV["notebook_name"] || params[:notebook] || session[:notebook_name]
-    end
+    notebook_name = ENV["notebook_name"] || params[:notebook] || session[:notebook_name]
 
     if notebook_name
       @current_notebook = current_user.notebooks.find_by!(name: notebook_name)

@@ -3,10 +3,6 @@ require 'test_helper'
 
 class NotebookRemoteTest < ActionDispatch::IntegrationTest
   test "push and pull reach the remote through ssh with the notebook's key" do
-    if Arquivo.static?
-      return
-    end
-
     enable_local_sync do |tmpdir|
       remote_path = File.join(tmpdir, "remote.git")
       remote = create_bare_remote(remote_path)
@@ -30,10 +26,6 @@ class NotebookRemoteTest < ActionDispatch::IntegrationTest
   end
 
   test "push and pull raise git's error, and their background callers log it instead" do
-    if Arquivo.static?
-      return
-    end
-
     enable_local_sync do |tmpdir|
       notebook = Notebook.create!(name: "test-notebook", remote: File.join(tmpdir, "missing.git"))
       notebook.sync_git_settings!
@@ -52,10 +44,6 @@ class NotebookRemoteTest < ActionDispatch::IntegrationTest
   end
 
   test "creating a notebook generates its key and points git's ssh command at it" do
-    if Arquivo.static?
-      return
-    end
-
     enable_local_sync do
       notebook = Notebook.create!(name: "test-notebook")
 
@@ -66,10 +54,6 @@ class NotebookRemoteTest < ActionDispatch::IntegrationTest
   end
 
   test "a notebook created before keys were generated gets an ssh command once it has a key" do
-    if Arquivo.static?
-      return
-    end
-
     enable_local_sync do
       notebook = Notebook.create!(name: "test-notebook", skip_local_sync: true)
       notebook.skip_local_sync = false
@@ -88,10 +72,6 @@ class NotebookRemoteTest < ActionDispatch::IntegrationTest
   end
 
   test "the remote's default branch is the one its HEAD names" do
-    if Arquivo.static?
-      return
-    end
-
     enable_local_sync do |tmpdir|
       remote_path = File.join(tmpdir, "remote.git")
       create_bare_remote(remote_path, branch: "main")
@@ -114,10 +94,6 @@ class NotebookRemoteTest < ActionDispatch::IntegrationTest
   end
 
   test "adopting refuses a remote that isn't an Arquivo notebook" do
-    if Arquivo.static?
-      return
-    end
-
     enable_local_sync do |tmpdir|
       remote_path = File.join(tmpdir, "remote.git")
       create_bare_remote(remote_path, branch: "main")
@@ -144,10 +120,6 @@ class NotebookRemoteTest < ActionDispatch::IntegrationTest
   end
 
   test "connecting to an empty remote pushes the notebook" do
-    if Arquivo.static?
-      return
-    end
-
     enable_local_sync do |tmpdir|
       remote_path = File.join(tmpdir, "remote.git")
       remote = create_bare_remote(remote_path)
@@ -167,10 +139,6 @@ class NotebookRemoteTest < ActionDispatch::IntegrationTest
   end
 
   test "connecting a fresh notebook to a remote with history adopts it" do
-    if Arquivo.static?
-      return
-    end
-
     enable_local_sync do |tmpdir|
       remote_path = File.join(tmpdir, "remote.git")
       remote = create_bare_remote(remote_path, branch: "main")
@@ -199,10 +167,6 @@ class NotebookRemoteTest < ActionDispatch::IntegrationTest
   end
 
   test "connecting a notebook with entries to an unrelated remote changes nothing" do
-    if Arquivo.static?
-      return
-    end
-
     enable_local_sync do |tmpdir|
       remote_path = File.join(tmpdir, "remote.git")
       create_bare_remote(remote_path)
@@ -226,10 +190,6 @@ class NotebookRemoteTest < ActionDispatch::IntegrationTest
   end
 
   test "connecting again pulls the remote's new entries and pushes local ones" do
-    if Arquivo.static?
-      return
-    end
-
     enable_local_sync do |tmpdir|
       remote_path = File.join(tmpdir, "remote.git")
       remote = create_bare_remote(remote_path)
@@ -261,10 +221,6 @@ class NotebookRemoteTest < ActionDispatch::IntegrationTest
   end
 
   test "connecting to an unreachable remote shows git's error" do
-    if Arquivo.static?
-      return
-    end
-
     enable_local_sync do |tmpdir|
       notebook = Notebook.create!(name: "work", remote: File.join(tmpdir, "missing.git"))
 
@@ -275,10 +231,6 @@ class NotebookRemoteTest < ActionDispatch::IntegrationTest
   end
 
   test "connecting a notebook without a remote asks for one" do
-    if Arquivo.static?
-      return
-    end
-
     enable_local_sync do
       notebook = Notebook.create!(name: "work")
 
@@ -290,10 +242,6 @@ class NotebookRemoteTest < ActionDispatch::IntegrationTest
   end
 
   test "connecting a notebook saved with an HTTPS remote asks for its SSH address" do
-    if Arquivo.static?
-      return
-    end
-
     enable_local_sync do
       notebook = Notebook.create!(name: "work")
       # Saved before HTTPS remotes were refused; the validation would stop it now.
@@ -307,10 +255,6 @@ class NotebookRemoteTest < ActionDispatch::IntegrationTest
   end
 
   test "git fails instead of prompting for a username and password" do
-    if Arquivo.static?
-      return
-    end
-
     enable_local_sync do
       with_http_remote_requiring_a_password do |url|
         notebook = Notebook.create!(name: "work")

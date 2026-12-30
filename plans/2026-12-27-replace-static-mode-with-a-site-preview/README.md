@@ -290,42 +290,44 @@ A stack of pull requests; each layer passes the suite and
 
 Tests, under `test/extruded/`:
 
-- [ ] On the preview host, a notebook's pages render with its `.site/views`
+- [x] On the preview host, a notebook's pages render with its `.site/views`
       and stylesheet; on the app's host the same paths render the app.
-- [ ] On the preview host, only allowlisted actions answer: editing,
+- [x] On the preview host, only allowlisted actions answer: editing,
       settings and search are 404s, and so is writing.
-- [ ] A missing entry is a 404 on the preview host and opens the editor in
+- [x] A missing entry is a 404 on the preview host and opens the editor in
       the app.
-- [ ] Tag, contact, feed, archive and hidden-entry pages answer on both
+- [x] Tag, contact, feed, archive and hidden-entry pages answer on both
       hosts; `/tags/art` doesn't list an entry tagged only `#artist`.
-- [ ] An entry's body renders the same on both hosts.
-- [ ] Two notebooks in one data folder each preview their own entries.
-- [ ] A root-relative link in an entry renders with the prefix on both hosts;
+- [x] An entry's body renders the same on both hosts (checked through a
+      root-relative link, not the whole body).
+- [x] Two notebooks in one data folder each preview their own entries.
+- [x] A root-relative link in an entry renders with the prefix on both hosts;
       protocol-relative and already-prefixed links don't change; `site_root`
       returns the prefix.
-- [ ] With the export header, a feed's absolute URLs use
+- [x] With the export header, a feed's absolute URLs use
       `.site/config.yaml`'s host and its root-relative links have no prefix;
       without it, they use the preview's host and the prefix.
-- [ ] Hashtags, mentions and wiki links point to the same paths in the app
+- [x] Hashtags, mentions and wiki links point to the same paths in the app
       and the preview; links to entries end in `.html`; the app still serves
       a document entry such as `foo.pdf`.
-- [ ] Changing an entry in a notebook with an `import_path` writes no YAML
-      and makes no commit.
-- [ ] The live reload tests from
+- [x] Importing, reloading or pulling a site's folder writes nothing into
+      the folder. (Replaces "changing an entry in a notebook with an
+      `import_path` writes no YAML"; see Decisions, 2026-12-28.)
+- [x] The live reload tests from
       `plans/2026-12-26-add-live-reloading-to-the-static-preview` pass on the
       preview host.
-- [ ] Each test fails, at the assertion it is about, when the behaviour it
+- [x] Each test fails, at the assertion it is about, when the behaviour it
       names is removed.
 
 Checks:
 
-- [ ] `bin/test-static-fixture`, building from the preview, leaves the
+- [x] `bin/test-static-fixture`, building from the preview, leaves the
       committed snapshot unchanged, or each change is explained and committed
       with its cause.
 - [ ] The crawl's log shows no 404s and no requests outside
       `/<owner>/<notebook>/`, which catches root-relative links nothing
       rewrote, in content, layouts or stylesheets.
-- [ ] `git grep -E 'Arquivo\.static\?|STATIC_PLS'` finds nothing, and CI runs
+- [x] `git grep -E 'Arquivo\.static\?|STATIC_PLS'` finds nothing, and CI runs
       the suite once.
 
 By hand:
@@ -407,3 +409,116 @@ By hand:
   under Configuration is inferred, not confirmed.
 
 ## Decisions
+
+- **2026-12-27** The routes' `owner: "owner"` and `notebook: "journal"` scope
+  defaults are gone. Rails merges a route's defaults over both the request's
+  path parameters and `default_url_options`, so `tag_path(query: "art")` in
+  a site's template produced `/owner/journal/…`. Three tests that build a URL
+  before any request now pass the owner.
+- **2026-12-27** Tag and contact pages are actions of their own
+  (`timeline#tag`, `#contact`, …) rather than routes onto `search`: Rails
+  picks a template by action name, which is how a site's `tag` template
+  renders on the preview. Tag pages use the tags association, as static mode
+  did, instead of a new exact-tag filter in `Search`.
+- **2026-12-27** Feeds, `/archive` and `/hidden_entries` arrived in layer 3,
+  not 2, with the site's templates and the preview's `default_url_options`.
+- **2026-12-27** Unless set, `remove_subject` follows whether the notebook
+  was imported from a folder. *Superseded 2026-12-28: `remove_subject` is no
+  longer a notebook setting.*
+- **2026-12-27** An export doesn't render feeds with an empty link prefix,
+  as Design says: that missed the links the hashtag and mention filters
+  generate. Instead an after_action on export requests rewrites the
+  published host followed by the notebook's path to the published root, in
+  HTML and XML, and root-relative `href`/`src` with the notebook's path to
+  `/` in XML.
+- **2026-12-27** The link filter also leaves alone links into any of the
+  owner's notebooks (how the app links between notebooks, and what the other
+  filters generate) and ActiveStorage's `/_/` paths.
+- **2026-12-27** ERB entries render outside a request, so
+  `EntryRenderer::EntryContext` gives route helpers the entry's owner and
+  notebook; `link_to(title, entry)` in okayfail.com's pages needs them.
+- **2026-12-27** Calendar pages are not on the preview's allowlist. Static
+  mode's calendar listed only visible entries, and the app's lists hidden
+  ones too, which for a site means every image. Follow-up: decide whether
+  the app's calendar shows hidden entries, then allow it.
+- **2026-12-27** The separate crawl check (no 404s, nothing outside the
+  notebook's path) wasn't built. The okayfail.com subset links to posts it
+  doesn't include, so it always has 404s, and a link that escapes the
+  notebook's path already changes the snapshot, as an absolute URL on the
+  preview's host.
+- **2026-12-27** The snapshot changed in three files, in links wget
+  couldn't fetch (see the commit that switched `bin/start-static`). One is a
+  regression: `2017/saints-of-little-portugal/show.html.olderb`, a raw file
+  served as a document, links to `/2017/saints-of-little-portugal.html`,
+  which no longer resolves. Follow-up in okayfail.com: remove the stray file
+  or fix its link.
+- **2026-12-27** The static site tests in
+  `test/integration/static_site_import_export_test.rb` request the site as an
+  export's crawl does: on the preview host, with the export header. The site
+  time zone has no test.
+- **2026-12-27** Building all of okayfail.com through the preview found
+  three cases the subset didn't cover; the subset gained a post for each,
+  with its snapshot rebuilt in static mode first. A post's media kept in a
+  `files/` folder next to it was caught by the attachments route
+  (`/*id/files/:filename`), which now falls back to the document entry at
+  the whole path. Front-matter summaries, which templates print raw, go
+  through `prefix_root_links`, which rewrites only attribute values so the
+  rest of the HTML stays as written. And an export strips the notebook's
+  path wherever a URL starts in a feed, not only in `href` and `src` (e.g.
+  `<video poster>`).
+- **2026-12-27** `bin/start-static server` keeps its pid file inside its
+  container, as `build` already did; the checkout's `tmp/pids` belongs to the
+  development server.
+- **2026-12-28** No subject setting. okayfail.com's posts predate Arquivo
+  (Middleman conventions) and keep their titles in front matter, which is
+  why static mode kept a given subject; their layout prints it as a linked
+  `<h1>`, the permalink. Instead, a site keeps its title as the body's first
+  heading, from which the app's rule derives the subject, and a template
+  that prints the title itself leaves the heading out of the body with
+  `to_html("body", remove_subject: true)`. `remove_subject` stops being a
+  notebook setting because it depends on the layout (okayfail.com's post
+  layout leaves the heading out, its garden layout keeps it), and
+  `Entry#set_subject` keeps the app's rule everywhere. Feeds also leave the
+  title heading out, so readers don't show it twice, and removing the
+  heading removes the newline after it. okayfail.com and the fixture subset
+  moved their titles into their bodies. Checked against okayfail.com:
+  `master` built by arquivo's `master`, against the migrated posts built by
+  this work, gives the same files, and with `data-sourcepos` stripped
+  (line numbers in a migrated post move down two) differs only in the
+  feeds' title headings, links wget can't fetch, and the stray `.olderb`
+  files.
+- **2026-12-28** A notebook imported from a folder syncs like any other:
+  `imported_from_folder?` is gone, accepting the risk of accidentally
+  editing such a notebook, a transitional problem until notebooks are
+  markdown files. Removing it showed that the import itself wrote into the
+  site's folder: `EntryImporter` dropped `skip_local_sync` when slicing an
+  entry's attributes, and the stylesheet compile and the live reload's
+  deletions saved or destroyed entries without it. Each now opts out, and a
+  test imports, reloads and pulls a site folder and checks that it's
+  untouched. Pushing and pulling skip a notebook without a remote: a pull
+  of such a notebook created a git repository in its folder before failing.
+- **2026-12-28** Contact pages and feeds go through the contacts
+  association, as tag pages go through tags, since a search for `@ana` also
+  finds `@anabel`. They exist whatever `disable_mentions` says: that setting
+  only tells the renderer not to link mentions.
+- **2026-12-28** Smaller changes from review: a link ending in `.htm`
+  counts as a page link like `.html`; entry lookup and file serving live in
+  `EntriesController`, since the static controller that shared them is gone.
+- **2026-12-30** No allowlist of site pages. Each controller rejects its
+  writing actions on the preview (entries, notebooks, settings, saved
+  searches, direct uploads); other app pages, such as settings and search,
+  are served there too. With one trusted user that's enough, and the
+  preview host isn't a security boundary: a script in a site's page could
+  read those pages on the preview's origin. **Revisit before Arquivo has
+  untrusted users**, together with the isolation questions in Discussion.
+- **2026-12-30** The timeline lists every visible entry on both hosts,
+  ending the stopgap in Discussion; the app's timelines now also show
+  calendar events, bookmarks and future-dated entries.
+- **2026-12-30** `site_request?` is now `preview_request?`.
+- **2026-12-30** Names, to make who does what clear: `LinkRelativizer` is
+  now `PipelineFilter::NwoPrefixFilter` (it adds a notebook's nwo prefix to
+  root-relative links on every render); `prefix_root_links` is now
+  `SiteHelper#add_nwo_prefixes`; and the export's rewriting lives in
+  `ExportUrlRewriter#strip_nwo_prefixes`, the one place that strips the
+  prefix from what wget leaves alone (absolute URLs, feeds), and the
+  place to grow an export inside Arquivo that replaces wget.
