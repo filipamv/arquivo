@@ -175,7 +175,7 @@ class EntryRenderer
 
   SAFE_PIPELINE = HTML::Pipeline.new [
     PipelineFilter::MarkdownFilter, # convert to HTML
-    PipelineFilter::LinkRelativizer, # before the filters that add links of their own
+    PipelineFilter::NwoPrefixFilter, # before the filters that add links of their own
     PipelineFilter::WikiLinkFilter,
     HTML::Pipeline::SanitizationFilter, # strip scary tags
     PipelineFilter::MyTaskListFilter, # convert task markdown to html
@@ -193,7 +193,7 @@ class EntryRenderer
   # Exactly the same as the SAFE_PIPELINE but minus the sanitizationfilter
   UNSAFE_PIPELINE = HTML::Pipeline.new [
     PipelineFilter::MarkdownFilter, # convert to HTML
-    PipelineFilter::LinkRelativizer, # before the filters that add links of their own
+    PipelineFilter::NwoPrefixFilter, # before the filters that add links of their own
     PipelineFilter::SubjectExtractorFilter,
     PipelineFilter::WikiLinkFilter,
     # Here we commented out: HTML::Pipeline::SanitizationFilte

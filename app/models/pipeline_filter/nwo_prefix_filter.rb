@@ -3,10 +3,10 @@ require 'html/pipeline'
 # Sites' content links to its own pages from the site's root (/about.html,
 # /img/photo.jpg), but Arquivo serves a notebook's pages under
 # /:owner/:notebook, in the app and in the site preview alike. This prefixes
-# those links with the notebook's path, so that they work in both; a site's
-# export saves the site from that path and gets them back as they were (see
-# ApplicationController#publish_absolute_urls).
-class PipelineFilter::LinkRelativizer < HTML::Pipeline::Filter
+# those links with the notebook's name-with-owner path (its nwo prefix), so
+# that they work in both; a site's export saves the site from that path and
+# gets them back as they were (see ExportUrlRewriter).
+class PipelineFilter::NwoPrefixFilter < HTML::Pipeline::Filter
   ATTRIBUTES = {
     "a" => ["href"],
     "link" => ["href"],
@@ -43,7 +43,7 @@ class PipelineFilter::LinkRelativizer < HTML::Pipeline::Filter
   # such as a summary from a post's front matter. Only the attribute values
   # change: reparsing the HTML would also rewrite the rest of it (entities
   # such as &mdash; would come back as characters).
-  def self.prefix_links_in(html, notebook)
+  def self.add_nwo_prefixes(html, notebook)
     prefix = "/#{notebook.owner}/#{notebook}"
     html.to_s.gsub(LINK_ATTRIBUTE_IN_HTML) do
       "#{$1}#{$2}#{prefix_value($1.strip.delete_suffix("=").strip.downcase, $3, prefix)}#{$2}"
