@@ -1,5 +1,8 @@
 class ActiveStorage::DirectUploadsController < ActiveStorage::BaseController
   def create
+    # Not an ApplicationController; see ApplicationController#reject_on_preview.
+    return head(:not_found) if request.host == Arquivo.preview_host
+
     # purpose of this "monkeypatch" is to provide attachment urls that are tied
     # to the entry's identifier (as opposed to the default signed blob url)
     # if the entry already exists, great

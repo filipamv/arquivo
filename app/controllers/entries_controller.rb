@@ -1,4 +1,5 @@
 class EntriesController < ApplicationController
+  before_action :reject_on_preview, only: [:save_bookmark, :create_or_update, :create, :update, :destroy, :copy]
   before_action :find_or_build_entry, only: [:show, :edit]
   before_action :find_entry_or_raise!, only: [:update, :destroy, :copy]
 

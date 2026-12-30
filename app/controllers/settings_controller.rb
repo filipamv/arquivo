@@ -1,4 +1,5 @@
 class SettingsController < ApplicationController
+  before_action :reject_on_preview, only: [:add_calendar]
   def index
     @new_calendar_import = CalendarImport.new
     @calendar_imports = current_notebook.calendar_imports

@@ -1,4 +1,5 @@
 class TimelineController < ApplicationController
+  before_action :reject_on_preview, only: [:save_search, :delete_saved_search]
   def redirect_to_notebook
     notebook = current_notebook || current_user.notebooks.first
 
