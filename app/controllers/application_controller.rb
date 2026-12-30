@@ -57,8 +57,6 @@ class ApplicationController < ActionController::Base
     rewriter = ExportUrlRewriter.new(site_url: timeline_url, nwo_prefix: site_root)
     response.body = rewriter.strip_nwo_prefixes(response.body, response.media_type.to_s)
   end
-    response.body = body
-  end
 
   # The preview shows notebooks read-only: controllers reject their writing
   # actions there. Not a security boundary: other app pages (settings,
