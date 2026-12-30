@@ -1,7 +1,7 @@
 require 'test_helper'
 
 module Extruded
-  class LinkRelativizerTest < ActiveSupport::TestCase
+  class NwoPrefixFilterTest < ActiveSupport::TestCase
     setup do
       @notebook = Notebook.create!(name: "site")
       @entry = @notebook.entries.create!(body: "")
@@ -36,7 +36,7 @@ module Extruded
       html = %(An op-ed &mdash; <a href="/2018/post.html">paper</a>, <a href='https://example.com/x'>x</a>)
 
       assert_equal %(An op-ed &mdash; <a href="/filipamv/site/2018/post.html">paper</a>, <a href='https://example.com/x'>x</a>),
-                   PipelineFilter::LinkRelativizer.prefix_links_in(html, @notebook)
+                   PipelineFilter::NwoPrefixFilter.add_nwo_prefixes(html, @notebook)
     end
   end
 end

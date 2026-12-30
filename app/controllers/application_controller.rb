@@ -38,7 +38,7 @@ class ApplicationController < ActionController::Base
     if Arquivo.static?
       html.to_s.html_safe
     else
-      PipelineFilter::LinkRelativizer.prefix_links_in(html, current_notebook).html_safe
+      PipelineFilter::NwoPrefixFilter.add_nwo_prefixes(html, current_notebook).html_safe
     end
   end
 
