@@ -504,3 +504,14 @@ By hand:
 - **2026-12-28** Smaller changes from review: a link ending in `.htm`
   counts as a page link like `.html`; entry lookup and file serving live in
   `EntriesController`, since the static controller that shared them is gone.
+- **2026-12-30** No allowlist of site pages. Each controller rejects its
+  writing actions on the preview (entries, notebooks, settings, saved
+  searches, direct uploads); other app pages, such as settings and search,
+  are served there too. With one trusted user that's enough, and the
+  preview host isn't a security boundary: a script in a site's page could
+  read those pages on the preview's origin. **Revisit before Arquivo has
+  untrusted users**, together with the isolation questions in Discussion.
+- **2026-12-30** The timeline lists every visible entry on both hosts,
+  ending the stopgap in Discussion; the app's timelines now also show
+  calendar events, bookmarks and future-dated entries.
+- **2026-12-30** `site_request?` is now `preview_request?`.
