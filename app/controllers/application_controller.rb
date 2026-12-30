@@ -8,9 +8,9 @@ class ApplicationController < ActionController::Base
 
   # A request on the preview host shows the notebook as its site: with the
   # site's templates, read-only. The same paths on the app's host show the
-  # app. This is consulted only here, in EntriesController (a missing entry
-  # is a 404 rather than an invitation to write it) and in
-  # TimelineController#timeline_entries.
+  # app. Besides this controller's preview handling, it's consulted in
+  # reject_on_preview and in EntriesController (a missing entry is a 404
+  # rather than an invitation to write it).
   def preview_request?
     request.host == Arquivo.preview_host
   end

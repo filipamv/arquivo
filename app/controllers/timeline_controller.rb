@@ -13,7 +13,7 @@ class TimelineController < ApplicationController
   def index
     @title = "Timeline"
 
-    @all_entries = timeline_entries.paginate(page: params[:page])
+    @all_entries = current_notebook.entries.visible.order(occurred_at: :desc).paginate(page: params[:page])
 
     @entries = @all_entries.group_by do |e|
       e.occurred_date
@@ -25,12 +25,12 @@ class TimelineController < ApplicationController
 
   def archive
     @title = "Archive"
-    @all_entries = timeline_entries.paginate(page: params[:page])
+    @all_entries = current_notebook.entries.visible.order(occurred_at: :desc).paginate(page: params[:page])
     @entries = @all_entries.group_by(&:occurred_date)
   end
 
   def feed
-    @all_entries = timeline_entries.limit(10)
+    @all_entries = current_notebook.entries.visible.order(occurred_at: :desc).limit(10)
 
     @feed_root_url = timeline_url
     @feed_id = timeline_feed_url
@@ -149,18 +149,6 @@ class TimelineController < ApplicationController
   end
 
   private
-
-  # The app's timeline lists notes up to today; a site's lists every visible
-  # entry, as static mode did, because a post dated today didn't show
-  # otherwise. Kept apart for now until it's decided what a timeline lists;
-  # see plans/2026-12-27-replace-static-mode-with-a-site-preview.
-  def timeline_entries
-    if preview_request?
-      current_notebook.entries.visible.order(occurred_at: :desc)
-    else
-      Entry.for_notebook(current_notebook).notes.visible.hitherto.order(occurred_at: :desc)
-    end
-  end
 
   # A search for "#art" matches any body containing it, "#artist" included,
   # so a tag's page goes through the tags association instead.
