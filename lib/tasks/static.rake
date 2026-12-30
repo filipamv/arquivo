@@ -4,7 +4,7 @@ namespace :static do
   input_path = -> { ENV["STATIC_INPUT_PATH"] || "/static-input" }
 
   # The site's preview, where the notebook imported from the input folder is
-  # shown as its site (see ApplicationController#site_request?), on the
+  # shown as its site (see ApplicationController#preview_request?), on the
   # server's port: 3000 inside the container, PREVIEW_PORT outside it.
   preview_url = lambda do |port|
     notebook = Notebook.find_by!(import_path: input_path.call)
