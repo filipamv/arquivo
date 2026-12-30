@@ -4,7 +4,7 @@ class ApplicationController < ActionController::Base
   before_action :live_reload_notebook, :prepend_site_views, if: :preview_request?
   around_action :set_time_zone
   after_action :publish_absolute_urls, if: :export_request?
-  helper_method :preview_request?, :export_request?, :site_root, :prefix_root_links
+  helper_method :preview_request?, :export_request?, :site_root
 
   # A request on the preview host shows the notebook as its site: with the
   # site's templates, read-only. The same paths on the app's host show the
@@ -31,16 +31,7 @@ class ApplicationController < ActionController::Base
     end
   end
 
-  # Sites' templates print some HTML themselves, such as a summary from a
-  # post's front matter, outside the renderer that points an entry's
-  # root-relative links into its notebook; this does the same for it.
-  def prefix_root_links(html)
-    if Arquivo.static?
-      html.to_s.html_safe
-    else
-      PipelineFilter::NwoPrefixFilter.add_nwo_prefixes(html, current_notebook).html_safe
-    end
-  end
+ end
 
   private
 
